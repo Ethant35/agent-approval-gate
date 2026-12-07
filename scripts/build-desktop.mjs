@@ -51,6 +51,8 @@ execFileSync(
     'AppKit',
     '-framework',
     'WebKit',
+    '-framework',
+    'UserNotifications',
     'native/main.swift',
     '-o',
     path.join(macos, 'AgentApprovalGate'),

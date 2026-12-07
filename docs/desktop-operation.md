@@ -16,6 +16,12 @@ Open Edit basic policy, change the draft, then choose Rehearse policy. Preview a
 
 Changing the draft hides its old preview. If another client saves a policy, reload before previewing or saving. Previews cover policy decisions and configured limits; they do not simulate available budgets, file state, DNS or runtime failures. Only actions submitted through the gateway receive these checks.
 
+## Approval notifications
+
+While a workspace gateway runs, the app posts a macOS notification for each request that waits for approval. It shows the agent, the workspace folder name and a short summary, such as "Write file notes.txt", "Run command git" or "HTTP POST to api.example.com". It never shows file contents, command arguments, HTTP bodies, query strings or approval tokens. macOS asks for permission the first time; change it later in System Settings > Notifications. The tutorial does not post notifications.
+
+Click a notification to bring the app forward and open that request with its full parameters. Opening it does not approve or reject anything; use Approve or Reject and confirm as usual. The app withdraws a notification when its request is no longer pending or the gateway stops. A notification from an ended gateway session opens the app but not the request.
+
 ## Connect Codex
 
 Install Codex CLI separately and sign in using its normal setup. Choose a workspace, then Start Codex. The app opens Terminal with invocation-only MCP settings and a credential scoped to this agent/session. It does not write global Codex configuration or install Codex. Codex CLI 0.164.0 is the qualified client. The managed session uses --no-daemon so its MCP server and processes belong to that session. The app checks standard local executable locations and its inherited PATH. If it cannot find the CLI, check the local installation and retry.

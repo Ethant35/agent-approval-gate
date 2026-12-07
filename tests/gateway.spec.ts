@@ -233,6 +233,31 @@ test('AG-06 real browser approval executes exactly once', async ({ page }) => {
     audit.filter((r: any) => r.requestId === 'browser' && r.state === 'EXECUTING'),
   ).toHaveLength(1);
 });
+test('notification link opens and focuses the exact pending request', async ({ page }) => {
+  await submit(action('notify-first'));
+  await submit({ ...action('notify-second', 'write', 'other.txt') });
+  await connect(page);
+  // A saved search hides the request; opening it from a notification must still show it.
+  await page.getByLabel('Search actions').fill('no-such-request');
+  await page.evaluate(() => (window.location.hash = '#request-notify-second'));
+  const card = page.locator('[data-request-id="notify-second"]');
+  await expect(card).toBeFocused();
+  await expect(card.locator('details.details')).toHaveAttribute('open', '');
+  await expect(card).toContainText('other.txt');
+  await expect(card).toContainText('approved content');
+  await expect(page.getByLabel('Search actions')).toHaveValue('');
+  // Opening it again (same hash) refocuses it.
+  await page.getByLabel('Search actions').focus();
+  await page.evaluate(() => window.dispatchEvent(new HashChangeEvent('hashchange')));
+  await expect(card).toBeFocused();
+  await page.evaluate(() => (window.location.hash = '#request-missing-request'));
+  await expect(page.getByRole('status').filter({ hasText: 'missing-request' })).toContainText(
+    'is not in the loaded list',
+  );
+  // Nothing was approved by opening the request.
+  expect((await api('/requests/notify-second')).body.state).toBe('PENDING_APPROVAL');
+  expect(existsSync(path.join(workspace, 'other.txt'))).toBe(false);
+});
 test('AG-07 browser rejection', async ({ page }) => {
   await submit(action('reject'));
   await connect(page);

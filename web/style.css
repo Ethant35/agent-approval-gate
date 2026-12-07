@@ -455,6 +455,10 @@ code {
   border-radius: 10px;
   padding: 16px 17px;
 }
+.request-card:focus {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+}
 .request-card.is-pending {
   border-left: 3px solid var(--amber);
   padding-left: 15px;

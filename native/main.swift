@@ -2,6 +2,7 @@
 import AppKit
 import Darwin
 import Foundation
+import UserNotifications
 import WebKit
 
 enum DesktopMode: String, Decodable {
@@ -418,6 +419,119 @@ final class OriginNavigationPolicy: NSObject, WKNavigationDelegate, WKUIDelegate
   }
 }
 
+// Posts a macOS notification for each request that waits for approval, and withdraws it
+// when the request is no longer pending or the gateway session ends. The gateway sends
+// only sanitized summaries (agent, fixed action label with a file, command or host name,
+// workspace folder name). No contents, arguments, bodies or approval tokens reach here.
+@MainActor
+final class PendingApprovalNotifier {
+  struct Notice: Decodable {
+    let id: String
+    let agentId: String
+    let summary: String
+    let workspace: String
+  }
+
+  nonisolated static let requestIdKey = "requestId"
+  nonisolated static let sessionKey = "gatewaySession"
+  nonisolated static let categoryIdentifier = "aag.pending-approval"
+
+  let sessionID = UUID().uuidString
+  private let endpoint: URL
+  private let authorization: String
+  private let urlSession: URLSession
+  private var poller: Task<Void, Never>?
+  private var posted: [String: String] = [:]
+
+  init(serverURL: URL, operatorToken: String) {
+    endpoint = serverURL.appendingPathComponent("v1/notifications/pending")
+    authorization = "Bearer \(operatorToken)"
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+    configuration.urlCache = nil
+    configuration.httpCookieStorage = nil
+    configuration.httpShouldSetCookies = false
+    configuration.timeoutIntervalForRequest = 5
+    configuration.connectionProxyDictionary = [:]
+    urlSession = URLSession(configuration: configuration)
+  }
+
+  nonisolated static func isValidRequestID(_ value: String) -> Bool {
+    value.range(of: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$", options: .regularExpression) != nil
+  }
+
+  private static func bounded(_ value: String, _ limit: Int) -> String {
+    let clean = String(value.unicodeScalars.filter {
+      !CharacterSet.controlCharacters.contains($0) && !CharacterSet.newlines.contains($0)
+    })
+    return clean.count > limit ? String(clean.prefix(limit - 1)) + "…" : clean
+  }
+
+  func start() {
+    guard poller == nil else { return }
+    let center = UNUserNotificationCenter.current()
+    poller = Task { @MainActor [weak self] in
+      let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+      guard granted else { return }
+      while !Task.isCancelled {
+        guard let notifier = self else { return }
+        await notifier.poll(center)
+        try? await Task.sleep(for: .seconds(2))
+      }
+    }
+  }
+
+  func stop() {
+    poller?.cancel()
+    poller = nil
+    let identifiers = Array(posted.values)
+    posted.removeAll()
+    guard !identifiers.isEmpty else { return }
+    let center = UNUserNotificationCenter.current()
+    center.removePendingNotificationRequests(withIdentifiers: identifiers)
+    center.removeDeliveredNotifications(withIdentifiers: identifiers)
+  }
+
+  private func poll(_ center: UNUserNotificationCenter) async {
+    var request = URLRequest(url: endpoint)
+    request.setValue(authorization, forHTTPHeaderField: "Authorization")
+    guard let (data, response) = try? await urlSession.data(for: request),
+          (response as? HTTPURLResponse)?.statusCode == 200,
+          let notices = try? JSONDecoder().decode([Notice].self, from: data),
+          poller != nil, !Task.isCancelled
+    else { return }
+    let current = notices.filter { Self.isValidRequestID($0.id) }
+    let currentIDs = Set(current.map(\.id))
+    let withdrawn = posted.filter { !currentIDs.contains($0.key) }
+    if !withdrawn.isEmpty {
+      let identifiers = Array(withdrawn.values)
+      center.removePendingNotificationRequests(withIdentifiers: identifiers)
+      center.removeDeliveredNotifications(withIdentifiers: identifiers)
+      for id in withdrawn.keys { posted.removeValue(forKey: id) }
+    }
+    for notice in current where posted[notice.id] == nil {
+      let identifier = "aag-\(sessionID)-\(notice.id)"
+      posted[notice.id] = identifier
+      let content = UNMutableNotificationContent()
+      content.title = "Approval needed"
+      content.subtitle = Self.bounded("\(notice.agentId) · \(notice.workspace)", 120)
+      content.body = Self.bounded(notice.summary, 120)
+      content.threadIdentifier = "aag-\(sessionID)"
+      content.categoryIdentifier = Self.categoryIdentifier
+      content.sound = .default
+      content.userInfo = [Self.requestIdKey: notice.id, Self.sessionKey: sessionID]
+      try? await center.add(
+        UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+      )
+      // stop() may run while add() is in flight; withdraw anything it could not see.
+      if Task.isCancelled || poller == nil {
+        center.removeDeliveredNotifications(withIdentifiers: [identifier])
+        return
+      }
+    }
+  }
+}
+
 @MainActor
 struct SecuredDashboard {
   let webView: WKWebView
@@ -470,6 +584,22 @@ struct SecuredDashboard {
 
   func load() {
     webView.load(URLRequest(url: serverURL))
+  }
+
+  // Opens one request in the dashboard through its #request-<id> link. Opening never
+  // approves or rejects; the person still uses the dashboard's confirmation dialog.
+  func openRequest(_ id: String) {
+    guard PendingApprovalNotifier.isValidRequestID(id),
+          let script = try? """
+            (() => {
+              const target = "#request-" + \(Self.jsLiteral(id));
+              if (location.hash === target) window.dispatchEvent(new HashChangeEvent("hashchange"));
+              else location.hash = target;
+            })();
+            """
+    else { return }
+    webView.window?.makeFirstResponder(webView)
+    webView.evaluateJavaScript(script, completionHandler: nil)
   }
 
   func clearSession() async {
@@ -758,6 +888,8 @@ final class LauncherApplication: NSObject, NSApplicationDelegate {
   private var gateway: GatewayProcess?
   private var pendingUnexpectedGateway: GatewayProcess?
   private var dashboard: SecuredDashboard?
+  private var notifier: PendingApprovalNotifier?
+  private var notificationsEnabled = false
   private var activeMode: DesktopMode?
   private var activeWorkspace: URL?
   private var busy = false
@@ -798,6 +930,12 @@ final class LauncherApplication: NSObject, NSApplicationDelegate {
     // A regular app policy enables the same last-window-close behavior in
     // production and in the lifecycle self-test.
     NSApp.setActivationPolicy(.regular)
+    // The lifecycle self-test never asks for notification permission. A notification
+    // center needs a bundle identifier.
+    if !arguments.selfTest, Bundle.main.bundleIdentifier != nil {
+      UNUserNotificationCenter.current().delegate = self
+      notificationsEnabled = true
+    }
     installApplicationMenu()
     buildWindow()
     if arguments.isIsolated {
@@ -1325,6 +1463,11 @@ final class LauncherApplication: NSObject, NSApplicationDelegate {
         }
         install(page.webView)
         page.load()
+        if notificationsEnabled, mode == .workspace, let serverURL = URL(string: ready.url) {
+          let watcher = PendingApprovalNotifier(serverURL: serverURL, operatorToken: ready.operatorToken)
+          notifier = watcher
+          watcher.start()
+        }
         statusLabel.stringValue = "Gateway is running on this Mac."
         busy = false
         updateControls()
@@ -1358,6 +1501,8 @@ final class LauncherApplication: NSObject, NSApplicationDelegate {
       return
     }
     let operationID = UUID()
+    notifier?.stop()
+    notifier = nil
     let task = Task { @MainActor [self] in
       if let dashboard { await dashboard.clearSession() }
       dashboard = nil
@@ -1405,6 +1550,8 @@ final class LauncherApplication: NSObject, NSApplicationDelegate {
     updateControls()
     let retired = dashboard
     dashboard = nil
+    notifier?.stop()
+    notifier = nil
     for view in dashboardSlot.subviews { view.removeFromSuperview() }
     Task { @MainActor in
       if let retired { await retired.clearSession() }
@@ -1479,6 +1626,21 @@ final class LauncherApplication: NSObject, NSApplicationDelegate {
       statusLabel.stringValue = "Reopen it, or choose another workspace."
       reopenButton.isEnabled = FileManager.default.fileExists(atPath: last)
     }
+  }
+
+  // A notification click shows the app and opens that request in the dashboard. It never
+  // approves or rejects; that still needs the dashboard's full confirmation dialog.
+  fileprivate func openFromNotification(requestID: String?, session: String?) {
+    guard !terminationRequested else { return }
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+    guard let requestID, PendingApprovalNotifier.isValidRequestID(requestID) else { return }
+    guard let notifier, let dashboard, session == notifier.sessionID else {
+      showError("That notification belongs to a gateway session that has ended. Reopen the workspace to review its requests.")
+      return
+    }
+    errorLabel.isHidden = true
+    dashboard.openRequest(requestID)
   }
 
   private func showError(_ text: String) {
@@ -1654,5 +1816,25 @@ struct NativeLauncherMain {
     let delegate = LauncherApplication(arguments: args)
     application.delegate = delegate
     application.run()
+  }
+}
+
+extension LauncherApplication: UNUserNotificationCenterDelegate {
+  nonisolated func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification
+  ) async -> UNNotificationPresentationOptions {
+    await MainActor.run { NSApp.isActive ? [.list] : [.banner, .list, .sound] }
+  }
+
+  nonisolated func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse
+  ) async {
+    let info = response.notification.request.content.userInfo
+    let requestID = info[PendingApprovalNotifier.requestIdKey] as? String
+    let session = info[PendingApprovalNotifier.sessionKey] as? String
+    guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+    await MainActor.run { self.openFromNotification(requestID: requestID, session: session) }
   }
 }

@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes } from 'node:crypto';
 import type { Action, Policy, RequestRecord, State } from './contracts.js';
+import type { PendingNoticeSource } from './notifications.js';
 export type Stored = RequestRecord & { fingerprint: string; principal: string };
 export type PageOptions = {
   limit: number;
@@ -185,6 +186,27 @@ export class Store {
       )
       .all(...states)
       .map((r) => JSON.parse(r.json as string));
+  }
+  // Only the fields a notification may summarize. Contents, arguments, bodies and
+  // approval tokens are never read here.
+  pendingNoticeSources(limit = 100): PendingNoticeSource[] {
+    return this.db
+      .prepare(
+        `SELECT json_extract(json,'$.action.id') AS id,
+          json_extract(json,'$.action.agentId') AS agentId,
+          json_extract(json,'$.action.category') AS category,
+          json_extract(json,'$.action.operation') AS operation,
+          json_extract(json,'$.action.parameters.path') AS path,
+          json_extract(json,'$.action.parameters.executable') AS executable,
+          json_extract(json,'$.action.parameters.url') AS url,
+          json_extract(json,'$.action.parameters.method') AS method,
+          json_extract(json,'$.action.parameters.runner') AS runner,
+          json_extract(json,'$.createdAt') AS createdAt,
+          json_extract(json,'$.expiresAt') AS expiresAt
+        FROM requests WHERE json_extract(json,'$.state')='PENDING_APPROVAL'
+        ORDER BY rowid ASC LIMIT ?`,
+      )
+      .all(limit) as unknown as PendingNoticeSource[];
   }
   activeCount() {
     return (
