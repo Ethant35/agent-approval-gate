@@ -1,0 +1,33 @@
+{
+  "author": "Ethan",
+  "items": [
+    {
+      "source": "/private/tmp/aag-release-2.2.1-20261029/source/node_modules",
+      "trash": "/Users/ethantarnarider/.Trash/agent-approval-gate-release-checks-20261029T180823Z/source-node_modules"
+    },
+    {
+      "source": "/private/tmp/aag-release-2.2.1-20261029/source/.acceptance",
+      "trash": "/Users/ethantarnarider/.Trash/agent-approval-gate-release-checks-20261029T180823Z/source-.acceptance"
+    },
+    {
+      "source": "/private/tmp/aag-release-2.2.1-20261029/source/test-results",
+      "trash": "/Users/ethantarnarider/.Trash/agent-approval-gate-release-checks-20261029T180823Z/source-test-results"
+    },
+    {
+      "source": "/private/tmp/aag-release-2.2.1-20261029/bundle-ui",
+      "trash": "/Users/ethantarnarider/.Trash/agent-approval-gate-release-checks-20261029T180823Z/bundle-ui"
+    },
+    {
+      "source": "/private/var/folders/j_/l874vytd19j5hkhl05ymffbc0000gn/T/aag-package-evVPYA",
+      "trash": "/Users/ethantarnarider/.Trash/agent-approval-gate-release-checks-20261029T180823Z/aag-package-evVPYA"
+    }
+  ],
+  "retained": [
+    "one unsigned 2.2.1 app",
+    "qualified Node runtime",
+    "npm archive",
+    "source checkout and saved evidence"
+  ],
+  "native_live_authorization": "one session, maximum three minutes; unused",
+  "processes": "All check commands completed; no native app or live session was launched."
+}

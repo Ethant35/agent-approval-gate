@@ -1,6 +1,48 @@
-# 2.2.1 candidate — native acceptance pending
+# PAUSED — all work stopped at Ethan’s request — October 29, 2026
 
-Author: Ethan. October 29, 2026. The bounded release pass is authorized. Source, offline regression, installed archive and exact bundled backend/browser checks pass. Exact native UI and the authorized three-minute live check remain blocked by the background-operation constraint. No live session was used; no signing or release publication occurred. See evidence/release-2.2.1/VERIFICATION.md and docs/release-2.2.1.md. The production goal remains incomplete. Older status below is historical.
+Author: Ethan. Ethan instructed: “no more testing stop all work and write handoff and close app and clean up build arifacts.” This supersedes the foreground permission and all earlier resume instructions below. No automatic resume.
+
+The owned native app is closed. Shutdown-only inspection found no owned app, gateway, test or live-session process. The completed Terra child was interrupted. No usage guard is running. The production goal remains paused and incomplete.
+
+## Latest result
+
+The exact unsigned 2.2.1 candidate passed native long-path visibility, complete-parameter inspection, safe close focus/Escape/return-focus behavior, offline approval and rejection with exact file checks, policy preview/save/deny, and actual folder-picker state continuity. Native resize attempts failed through the automation tool. AX/screenshot calls repeatedly timed out after workspace selection; the gateway still served revision 2/history and the main-thread sample was idle. The cause is unresolved, not a confirmed fixed OS/tool/product issue. A fresh app reopened successfully and was closed when Ethan stopped work. Details: evidence/release-2.2.1/foreground/REPORT.md.
+
+No live Codex session started. The newly approved one-session GPT-6 Luna High check (maximum three minutes) remains unused. The earlier three authorizations remain consumed. Do not run the unused session during this pause.
+
+## Source and release
+
+Draft PR #11: https://github.com/Ethant35/agent-approval-gate/pull/11 . Last pushed head: `96758c06d0592e734653815d7b26a0416646ea64`; qualified candidate source: `27b7e22b984a45d1e220af26281affb38f076a0a`. No product code changed in the foreground pass. PR #11 was not merged. Version 2.2.1 was not signed, notarized or published. The existing 2.2.0 release is unchanged. Actions was last verified disabled before this pass.
+
+The original checkout and unrelated duplicates/malformed Git ref are preserved. Foreground evidence and this handoff are local and uncommitted. Earlier offline tests and candidate hashes remain in evidence/release-2.2.1; their exact scope and limits remain unchanged.
+
+## Cleanup and any future resume
+
+The candidate, bundled/downloaded runtime, package archive, clean temporary checkout and both native test roots were moved to Trash. Recovery paths are in evidence/release-2.2.1/stopped-cleanup.json. Private test credentials remain only in the recoverable test roots, not published evidence. Installed apps, normal user app data, global settings and published releases were not modified. Verify restored bytes before any future use; old /private/tmp paths below no longer exist.
+
+Only after a fresh explicit resume: reconcile the native automation timeout, finish applicable exact-native shutdown/size coverage and the single authorized live path, then signing/notarization, downloaded artifact qualification, merge and publication as authorized. Do not count browser tests as native or live evidence. Do not complete the goal with essential acceptance still open.
+
+---
+
+# Release scratch cleanup — October 29, 2026
+
+Author: Ethan. At Ethan’s request, the remaining 2.2.1 candidate, qualified runtime, npm archive and temporary source checkout were moved to Trash. The /private/tmp/aag-release-2.2.1-20261029 paths below are now historical. Receipt and recovery path: evidence/release-2.2.1/final-cleanup.json. Saved qualification evidence and source in draft PR #11 remain available. No owned test process was running. Normal app data and installed apps were not changed. No native/live test, signing, publication or goal completion occurred; the three-minute live authorization remains unused.
+
+---
+
+# 2.2.1 release candidate — native checks blocked
+
+Author: Ethan. October 29, 2026. Ethan authorized the bounded release pass through the coordinating chat. Draft PR #11: https://github.com/Ethant35/agent-approval-gate/pull/11 . Candidate source is 27b7e22b984a45d1e220af26281affb38f076a0a; the PR also saves qualification evidence. Build/type/format, 38 core, 59 offline browser, 1,243 native helper checks, installed package, exact bundled backend and 15 bundled-dashboard browser checks pass. No additional product runtime changes beyond merged PR #10.
+
+The exact native candidate still needs approval layout/focus/long paths, chooser/state continuity, policy/shutdown and the native integrated live check. Native launch activates its window; Start Codex opens foreground Terminal. These checks are blocked by the background-operation instruction. The new one-session GPT-6 Luna High authorization (maximum three minutes) remains UNUSED. No signing, notarization or publication for 2.2.1. The production goal remains incomplete. No usage guard or live session was started.
+
+Candidate, archive and qualified runtime remain under /private/tmp/aag-release-2.2.1-20261029. Verify their existence and hashes before use. Evidence: evidence/release-2.2.1/VERIFICATION.md; frozen contract: docs/release-2.2.1.md. Disposable validation dependencies and test roots are cleaned separately; original source/duplicates and normal app data remain preserved. Do not relaunch a native window while the no-interruption constraint applies.
+
+---
+
+# Local build cleanup — October 29, 2026
+
+Author: Ethan. At Ethan’s request, temporary builds, validation copies, downloaded test runtimes, the merged PR checkout, raw scan output and seven disposable app workspaces were moved to Trash. Prior local app/build paths below are historical and no longer exist in the workspace. Source, saved evidence, duplicate recovery files and legacy upgrade fixtures/package archives remain. Installed apps and normal app data were not changed. Receipt: evidence/cleanup-2026-10-29.json. PR #10 remains merged; the broader production goal remains paused.
 
 ---
 

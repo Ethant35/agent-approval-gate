@@ -1,0 +1,49 @@
+{
+  "policy": {
+    "revision": 2,
+    "policy": {
+      "version": 1,
+      "default": "approval",
+      "workspace": "/private/tmp/aag-221-native-foreground-20261029/workspace",
+      "filesystem": {
+        "allow": [
+          "/private/tmp/aag-221-native-foreground-20261029/workspace"
+        ],
+        "deny": [
+          "/private/tmp/aag-221-native-foreground-20261029/workspace/blocked.txt"
+        ]
+      },
+      "commands": [],
+      "network": {
+        "allow": [],
+        "deny": [],
+        "allowPrivate": false
+      },
+      "limits": {
+        "maxDurationMs": 10000,
+        "approvalTtlMs": 300000,
+        "subagentConcurrency": 1
+      },
+      "budgets": [],
+      "rules": []
+    }
+  },
+  "requests": [
+    {
+      "id": "native-policy-deny",
+      "state": "DENIED"
+    },
+    {
+      "id": "native-deny",
+      "state": "DENIED"
+    },
+    {
+      "id": "native-long",
+      "state": "COMPLETED"
+    }
+  ],
+  "normalProfileExists": false,
+  "connection": {
+    "status": "idle"
+  }
+}

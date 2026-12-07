@@ -75,6 +75,21 @@ The seven explicit skills were loaded from the installed local skill directory. 
 The design detector flags the existing three-pixel pending-state accent border. This is retained as a deliberate redundant status cue alongside text and color, consistent with the requested clearer states and established dashboard. It is not a new decorative card pattern. Native screenshots and browser accessibility assertions provide separate checks; simulated native bootstrap browser tests do not establish AppKit behavior. Native self-tests keep windows hidden. No new global config, hook or telemetry is installed.
 
 
-## 2.2.1 bounded qualification
+## October 29 local cleanup
 
-Author: Ethan. No skill was invoked. Existing repository harnesses were run with explicit offline selection. Exact-bundle browser checks remain separate from blocked native acceptance; the new bounded live authorization remains unused. See release-2.2.1.md and ../evidence/release-2.2.1/VERIFICATION.md.
+Author: Ethan. No skill was invoked for this cleanup. Temporary build and test artifacts were moved to Trash at Ethan’s request. Retained source and evidence checks matched before and after the move; duplicate/cloud-only files were checked by metadata. Legacy upgrade fixtures and unrelated duplicate files remain. See ../evidence/cleanup-2026-10-29.json.
+
+
+## October 29 bounded 2.2.1 release pass
+
+Author: Ethan. No skill was invoked. Existing harnesses ran with explicit offline selection. Candidate native checks remain blocked by the background constraint and the newly authorized bounded live session remains unused. Draft PR #11 and evidence/release-2.2.1 record the exact checks and limits.
+
+
+## Final release scratch cleanup — October 29, 2026
+
+Author: Ethan. No skill was invoked. Remaining temporary release files were moved to Trash at Ethan’s request, after saved evidence and the clean pushed checkout were verified. Recovery receipt: ../evidence/release-2.2.1/final-cleanup.json.
+
+
+## Foreground pass stopped — October 29, 2026
+
+Author: Ethan. No skill was invoked. Ethan stopped further testing and work. The partial native result and unresolved automation timeout are saved in ../evidence/release-2.2.1/foreground/REPORT.md. App/process shutdown and recoverable cleanup are complete; the new live authorization remains unused. Resume requires a fresh user instruction.

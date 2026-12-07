@@ -1,0 +1,258 @@
+{
+  "author": "Ethan",
+  "timestamp_utc": "20261029T174826Z",
+  "method": "Move to private macOS Trash folder; no permanent deletion",
+  "trash": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z",
+  "items": [
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/semgrep-usability.log",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/semgrep-usability.log",
+      "file_count": 1,
+      "logical_bytes": 684
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/pack-readiness.json",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/pack-readiness.json",
+      "file_count": 1,
+      "logical_bytes": 7421
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/desktop-token-red.log",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/desktop-token-red.log",
+      "file_count": 1,
+      "logical_bytes": 2197
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/package-2.1.0.json",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/package-2.1.0.json",
+      "file_count": 1,
+      "logical_bytes": 12355
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/pr-readiness.md",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/pr-readiness.md",
+      "file_count": 1,
+      "logical_bytes": 1438
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/pack-readiness-final.json",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/pack-readiness-final.json",
+      "file_count": 1,
+      "logical_bytes": 7421
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/release-2.1.0.md",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/release-2.1.0.md",
+      "file_count": 1,
+      "logical_bytes": 1413
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/pr-desktop-body.md",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/pr-desktop-body.md",
+      "file_count": 1,
+      "logical_bytes": 1283
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/usability-screenshots",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/usability-screenshots",
+      "file_count": 1,
+      "logical_bytes": 199337
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/alignment-2026-10-28",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/alignment-2026-10-28",
+      "file_count": 18506,
+      "logical_bytes": 206433267
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/bundle-check",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/bundle-check",
+      "file_count": 1,
+      "logical_bytes": 53248
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/release-v2-remote.json",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/release-v2-remote.json",
+      "file_count": 1,
+      "logical_bytes": 1246
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/Agent Approval Gate.app",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/Agent Approval Gate.app",
+      "file_count": 6,
+      "logical_bytes": 538935
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/alignment-2026-10-27",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/alignment-2026-10-27",
+      "file_count": 40035,
+      "logical_bytes": 973985043
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/browser-full-offline.log",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/browser-full-offline.log",
+      "file_count": 1,
+      "logical_bytes": 33809
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/clean-stderr.log",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/clean-stderr.log",
+      "file_count": 1,
+      "logical_bytes": 0
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/pr-release-evidence.md",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/pr-release-evidence.md",
+      "file_count": 1,
+      "logical_bytes": 465
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/semgrep-usability-final.log",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/semgrep-usability-final.log",
+      "file_count": 1,
+      "logical_bytes": 684
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/e2e-usability-stderr.log",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/e2e-usability-stderr.log",
+      "file_count": 1,
+      "logical_bytes": 0
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/release-v2.md",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/release-v2.md",
+      "file_count": 1,
+      "logical_bytes": 2485
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/browser-transition-long.log",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/browser-transition-long.log",
+      "file_count": 1,
+      "logical_bytes": 10189
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/public-dmg-head.log",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/public-dmg-head.log",
+      "file_count": 1,
+      "logical_bytes": 6273
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/native-launcher",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/native-launcher",
+      "file_count": 1,
+      "logical_bytes": 484832
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/browser-native-transition.log",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/browser-native-transition.log",
+      "file_count": 1,
+      "logical_bytes": 9671
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/ux-fixes-2026-10-29",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/ux-fixes-2026-10-29",
+      "file_count": 40900,
+      "logical_bytes": 945139668
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/verify-app-runtime.mjs",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/verify-app-runtime.mjs",
+      "file_count": 1,
+      "logical_bytes": 5870
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/semgrep-final.log",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/semgrep-final.log",
+      "file_count": 1,
+      "logical_bytes": 684
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/browser-transition.log",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/browser-transition.log",
+      "file_count": 1,
+      "logical_bytes": 7045
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/alignment-2026-10-25",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/alignment-2026-10-25",
+      "file_count": 4833,
+      "logical_bytes": 255222131
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/.acceptance/alignment-2026-10-24",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/.acceptance/alignment-2026-10-24",
+      "file_count": 16,
+      "logical_bytes": 302135
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/dist",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/dist",
+      "file_count": 1,
+      "logical_bytes": 53768
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/test-results",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/test-results",
+      "file_count": 5,
+      "logical_bytes": 490173
+    },
+    {
+      "source": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/static_analysis_semgrep_1",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/repository/static_analysis_semgrep_1",
+      "file_count": 1701,
+      "logical_bytes": 24146597
+    },
+    {
+      "source": "/private/tmp/aag-terra-repair-20261029",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/temporary/aag-terra-repair-20261029",
+      "file_count": 6,
+      "logical_bytes": 61701
+    },
+    {
+      "source": "/private/tmp/aag-independent-ux-20261029-instance",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/temporary/aag-independent-ux-20261029-instance",
+      "file_count": 21,
+      "logical_bytes": 185294
+    },
+    {
+      "source": "/private/tmp/aag-ux-fixes-20261029-final-02",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/temporary/aag-ux-fixes-20261029-final-02",
+      "file_count": 7,
+      "logical_bytes": 69926
+    },
+    {
+      "source": "/private/tmp/aag-ux-fixes-20261029-diagnostic",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/temporary/aag-ux-fixes-20261029-diagnostic",
+      "file_count": 24,
+      "logical_bytes": 523096
+    },
+    {
+      "source": "/private/tmp/aag-ux-fixes-20261029-native",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/temporary/aag-ux-fixes-20261029-native",
+      "file_count": 6,
+      "logical_bytes": 61704
+    },
+    {
+      "source": "/private/tmp/aag-independent-ux-20261029-review",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/temporary/aag-independent-ux-20261029-review",
+      "file_count": 1,
+      "logical_bytes": 87664550
+    },
+    {
+      "source": "/private/tmp/aag-ux-fixes-20261029-final",
+      "destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-cleanup-20261029T174826Z/temporary/aag-ux-fixes-20261029-final",
+      "file_count": 6,
+      "logical_bytes": 61703
+    }
+  ],
+  "total_files": 106098,
+  "total_logical_bytes": 2495789741,
+  "preserved_files_verified": 588,
+  "verification": "Content hashes matched for materialized retained files. Duplicate/cloud-only files verified by size, modification time and inode without forcing cloud downloads. All Trash destinations exist.",
+  "preserved": [
+    "Source and evidence",
+    "Existing duplicates and malformed Git ref",
+    "Legacy upgrade fixtures and their package archives",
+    "Normal application data and installed apps"
+  ]
+}

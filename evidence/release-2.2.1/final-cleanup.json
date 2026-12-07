@@ -1,0 +1,20 @@
+{
+  "author": "Ethan",
+  "timestamp_utc": "20261029T181013Z",
+  "source": "/private/tmp/aag-release-2.2.1-20261029",
+  "trash_destination": "/Users/ethantarnarider/.Trash/agent-approval-gate-final-cleanup-20261029T181013Z/aag-release-2.2.1-20261029",
+  "files": 10814,
+  "logical_bytes": 366934668,
+  "saved_evidence_files_verified": 20,
+  "source_head_saved_in_draft_pr": "96758c06d0592e734653815d7b26a0416646ea64",
+  "draft_pr": "https://github.com/Ethant35/agent-approval-gate/pull/11",
+  "method": "Moved to Trash; not permanently deleted",
+  "preserved": [
+    "Original source and saved evidence",
+    "Draft PR #11",
+    "Legacy test fixtures and unrelated duplicates",
+    "Installed apps and normal app data"
+  ],
+  "live_session": "New three-minute authorization remains unused; no session launched during cleanup",
+  "verification": "Source directory absent; exact Trash destination and candidate/checkout verified; no owned processes before move."
+}
