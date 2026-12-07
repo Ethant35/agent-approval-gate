@@ -49,10 +49,18 @@ Ethan approved one session (max 3 minutes, existing ChatGPT login, no global con
 - 07:44:37: Disconnect Codex → Codex process exited, status `disconnected`, per-session launch files removed.
 - **Overrun:** the session was open about 12 minutes of wall-clock time, not 3. It sat connected and idle while waiting for Ethan's reply about Terminal input. Model work was 22 seconds.
 
-**Live defect found and fixed:** `aag_submit` never told agents that a filesystem scope must equal the file path. The earlier live tests passed because their prompts supplied the exact action JSON. The MCP tool description and the `resourceScope` schema field now state the rule (`src/mcp.ts`); the core MCP test asserts both are exposed to clients. Policy behavior is unchanged. The MCP server also now reports version 2.2.1 instead of 2.2.0. **A live approval → execution run after this fix has not been done.** That would need a new session authorization.
+**Live defect found and fixed:** `aag_submit` never told agents that a filesystem scope must equal the file path. The earlier live tests passed because their prompts supplied the exact action JSON. The MCP tool description and the `resourceScope` schema field now state the rule (`src/mcp.ts`); the core MCP test asserts both are exposed to clients. Policy behavior is unchanged. The MCP server also now reports version 2.2.1 instead of 2.2.0.
+
+**Second live session (Ethan authorized one more, max 3 minutes, default model), final build from `f570a84`, isolated `root4`:**
+
+- 07:51:58 UTC: Start Codex → handshake → `connected`.
+- Same neutral prompt (it does not mention the scope rule). Sent by AppleScript to the Codex tab only, then Return.
+- 07:53:03: Codex submitted `live-check.txt` with `resourceScope` equal to the file path → `PENDING_APPROVAL` (Default policy). The fixed tool guidance worked.
+- Approved in the native dashboard's confirmation dialog → APPROVED → EXECUTING → COMPLETED at 07:53:15. File holds exactly the 17 bytes `native live check`. Codex reported the result.
+- 07:53:39: Disconnect → Codex exited, `disconnected`, launch files removed. Session length 1 min 41 s. Command-Q: no owned process, listener closed. Terminal (opened by Start Codex) was closed after confirming its only tab was idle.
+- The launcher binary of this build is byte-identical to the one used for the native checks above; the only app difference is `gateway/dist/mcp.js`.
 
 ## Not covered
 
 - Independent AX probe (declined).
 - Native short-window geometry (tool limitation).
-- Live approval → execution with the fixed tool description.

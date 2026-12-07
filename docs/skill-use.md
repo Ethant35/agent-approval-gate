@@ -93,3 +93,7 @@ Author: Ethan. No skill was invoked. Remaining temporary release files were move
 ## Foreground pass stopped — October 29, 2026
 
 Author: Ethan. No skill was invoked. Ethan stopped further testing and work. The partial native result and unresolved automation timeout are saved in ../evidence/release-2.2.1/foreground/REPORT.md. App/process shutdown and recoverable cleanup are complete; the new live authorization remains unused. Resume requires a fresh user instruction.
+
+## 2.2.1 release — December 7, 2026
+
+Author: Ethan. No skill was invoked. Native acceptance, two live Codex sessions, signing, notarization and publication were done directly; see ../evidence/release-2.2.1/native-2026-12-06/REPORT.md.

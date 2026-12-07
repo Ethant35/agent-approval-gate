@@ -1,0 +1,32 @@
+{
+  "author": "Ethan",
+  "version": "2.2.1",
+  "tag": "v2.2.1",
+  "tagCommit": "f570a84f98b50ed7fcd0e005c9e0139892286a57",
+  "publishedAt": "2026-12-07T07:59:25Z",
+  "url": "https://github.com/Ethant35/agent-approval-gate/releases/tag/v2.2.1",
+  "nodeArchiveSha256": "89c682593d76cd44233fa53b1563264e7de9cbb189cad169135c5b4fadfbc0a7",
+  "signing": "Developer ID Application: Ethan Tarnarider (Z2SL92S4B6); hardened runtime; timestamp; allow-jit on bundled node only",
+  "appNotarization": {
+    "id": "a9a8f888-d661-4777-8fa9-c971c3dbc6d8",
+    "status": "Accepted",
+    "issues": null,
+    "stapled": true
+  },
+  "dmgNotarization": {
+    "id": "fab5667a-6b81-4ee6-b61d-bfdafc6fbe6c",
+    "status": "Accepted",
+    "issues": null,
+    "stapled": true
+  },
+  "signedAppSelfTest": "AAG_SELF_TEST_OK",
+  "installedPackage": "verify-package.mjs all PASS",
+  "draftDownload": "gh release download; SHA256SUMS matched local",
+  "publicDownload": "curl without credentials or netrc; HTTP 200 for all three assets; SHA256SUMS matched local",
+  "downloadedInstall": "DMG marked quarantined; mounted nobrowse; app copied with quarantine; spctl accepted (Notarized Developer ID); stapler validate OK; codesign --deep --strict OK; hidden self-test AAG_SELF_TEST_OK; all 5,606 files identical to the signed app",
+  "qualificationHost": "macOS 27.3 (26C5056a), arm64; Codex CLI 0.174.0",
+  "limits": [
+    "Native short-window resizing not automated; browser viewport tests only",
+    "Live check used gpt-6.2-sol medium (Ethan's default), not GPT-6 Luna High"
+  ]
+}
