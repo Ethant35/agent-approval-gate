@@ -110,8 +110,13 @@ function errorResult(error: unknown): { content: [{ type: 'text'; text: string }
   };
 }
 
+// Live agents otherwise tend to send the workspace directory as the scope, which
+// policy evaluation correctly denies. State the exact requirement up front.
+export const RESOURCE_SCOPE_GUIDANCE =
+  'For filesystem actions, resourceScope must be exactly the same absolute path as parameters.path (the file itself, not its folder or the workspace); any other scope is denied.';
+
 export async function runMcpServer(): Promise<void> {
-  const server = new McpServer({ name: 'agent-approval-gate', version: '2.2.0' });
+  const server = new McpServer({ name: 'agent-approval-gate', version: '2.2.1' });
   const managed =
     process.env.AAG_CONNECTION_ID && process.env.AAG_AGENT_ID && process.env.AAG_SESSION_ID
       ? {
@@ -119,17 +124,19 @@ export async function runMcpServer(): Promise<void> {
           sessionId: process.env.AAG_SESSION_ID,
         }
       : undefined;
+  const resourceScope = actionSchema.shape.resourceScope.describe(RESOURCE_SCOPE_GUIDANCE);
+  const describedActionSchema = actionSchema.extend({ resourceScope });
   const managedActionSchema = actionSchema.extend({
     agentId: actionSchema.shape.agentId.optional(),
     sessionId: actionSchema.shape.sessionId.optional(),
+    resourceScope,
   });
-  const actionInputSchema = managed ? managedActionSchema : actionSchema;
+  const actionInputSchema = managed ? managedActionSchema : describedActionSchema;
   server.registerTool(
     'aag_submit',
     {
       title: 'Submit action for policy evaluation',
-      description:
-        'Submit an action to Agent Approval Gate. The gateway evaluates policy and returns its persisted request record. This tool cannot approve actions.',
+      description: `Submit an action to Agent Approval Gate. The gateway evaluates policy and returns its persisted request record. This tool cannot approve actions. ${RESOURCE_SCOPE_GUIDANCE}`,
       inputSchema: z.object({ action: actionInputSchema }).strict(),
     },
     async ({ action }) => {

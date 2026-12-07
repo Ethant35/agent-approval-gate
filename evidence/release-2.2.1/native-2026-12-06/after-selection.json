@@ -1,0 +1,43 @@
+{
+  "policy": {
+    "revision": 1,
+    "policy": {
+      "version": 1,
+      "default": "approval",
+      "workspace": "/private/tmp/claude-501/-Users-ethantarnarider-Dev-Open-source/f0c96d6b-412c-4e70-a478-ae2db6ad2762/scratchpad/fg/root3/workspace",
+      "filesystem": {
+        "allow": [
+          "/private/tmp/claude-501/-Users-ethantarnarider-Dev-Open-source/f0c96d6b-412c-4e70-a478-ae2db6ad2762/scratchpad/fg/root3/workspace"
+        ],
+        "deny": []
+      },
+      "commands": [],
+      "network": {
+        "allow": [],
+        "deny": [],
+        "allowPrivate": false
+      },
+      "limits": {
+        "maxDurationMs": 10000,
+        "approvalTtlMs": 300000,
+        "subagentConcurrency": 1
+      },
+      "budgets": [],
+      "rules": []
+    }
+  },
+  "requests": [
+    {
+      "id": "native-deny",
+      "state": "PENDING_APPROVAL"
+    },
+    {
+      "id": "native-long",
+      "state": "PENDING_APPROVAL"
+    }
+  ],
+  "normalProfileExists": false,
+  "connection": {
+    "status": "idle"
+  }
+}

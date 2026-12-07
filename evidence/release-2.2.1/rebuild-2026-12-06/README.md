@@ -1,6 +1,6 @@
 # 2.2.1 clean rebuild and folder-picker timeout investigation — December 6, 2026
 
-Author: Ethan. Status: rebuild verified; timeout cause not yet proven; native acceptance waits for foreground permission.
+Author: Ethan. Status: rebuild verified. **Update:** the timeout was reproduced and its cause proven in the authorized foreground pass; see ../native-2026-12-06/REPORT.md. The assessment below is the pre-reproduction reading and is superseded there.
 
 ## Clean rebuild
 
