@@ -1,3 +1,33 @@
+# 2.2.1 released — December 7, 2026
+
+Author: Ethan. v2.2.1 is published (tag at `f570a84`), signed, notarized and stapled. Essential acceptance passed on the exact native app: approval/rejection with exact file checks, safe focus and Escape, policy rehearsal and save, workspace chooser state continuity, Stop/Restart/Quit, and a live Codex session approved in the app with an exact write. The public unauthenticated download matches SHA256SUMS; the downloaded quarantined app passes Gatekeeper and its self-test.
+
+Limits: native short-window resizing was not automated (browser viewport tests only); the live check used Ethan's default model (gpt-6.2-sol medium). Evidence: evidence/release-2.2.1/native-2026-12-06/REPORT.md and evidence/release-2.2.1/published/release.json. The October notices below are historical.
+
+---
+
+# Release scratch cleanup — October 29, 2026
+
+Author: Ethan. At Ethan’s request, the remaining 2.2.1 candidate, qualified runtime, npm archive and temporary source checkout were moved to Trash. The /private/tmp/aag-release-2.2.1-20261029 paths below are now historical. Receipt and recovery path: evidence/release-2.2.1/final-cleanup.json. Saved qualification evidence and source in draft PR #11 remain available. No owned test process was running. Normal app data and installed apps were not changed. No native/live test, signing, publication or goal completion occurred; the three-minute live authorization remains unused.
+
+---
+
+# 2.2.1 release candidate — native checks blocked
+
+Author: Ethan. October 29, 2026. Ethan authorized the bounded release pass through the coordinating chat. Draft PR #11: https://github.com/Ethant35/agent-approval-gate/pull/11 . Candidate source is 27b7e22b984a45d1e220af26281affb38f076a0a; the PR also saves qualification evidence. Build/type/format, 38 core, 59 offline browser, 1,243 native helper checks, installed package, exact bundled backend and 15 bundled-dashboard browser checks pass. No additional product runtime changes beyond merged PR #10.
+
+The exact native candidate still needs approval layout/focus/long paths, chooser/state continuity, policy/shutdown and the native integrated live check. Native launch activates its window; Start Codex opens foreground Terminal. These checks are blocked by the background-operation instruction. The new one-session GPT-6 Luna High authorization (maximum three minutes) remains UNUSED. No signing, notarization or publication for 2.2.1. The production goal remains incomplete. No usage guard or live session was started.
+
+Candidate, archive and qualified runtime remain under /private/tmp/aag-release-2.2.1-20261029. Verify their existence and hashes before use. Evidence: evidence/release-2.2.1/VERIFICATION.md; frozen contract: docs/release-2.2.1.md. Disposable validation dependencies and test roots are cleaned separately; original source/duplicates and normal app data remain preserved. Do not relaunch a native window while the no-interruption constraint applies.
+
+---
+
+# Local build cleanup — October 29, 2026
+
+Author: Ethan. At Ethan’s request, temporary builds, validation copies, downloaded test runtimes, the merged PR checkout, raw scan output and seven disposable app workspaces were moved to Trash. Prior local app/build paths below are historical and no longer exist in the workspace. Source, saved evidence, duplicate recovery files and legacy upgrade fixtures/package archives remain. Installed apps and normal app data were not changed. Receipt: evidence/cleanup-2026-10-29.json. PR #10 remains merged; the broader production goal remains paused.
+
+---
+
 # Independent recheck and native isolation repair — October 29, 2026
 
 Author: Ethan. Fresh Terra review confirmed the original UI repairs within its coverage and found an isolated test-root escape through Choose Workspace. Central native startup now preserves that root. Actual folder-picker selection retained policy revision 2 and a pending request, with no normal profile created. Fixed singular audit count and API guide heading too. Final build/type/format, 15 browser UI tests and both native lifecycle scenarios pass. Broader offline results and exact limits: evidence/ux-fixes-2026-10-29/recheck-repair/VERIFICATION.md. Source PR only; published binaries unchanged.

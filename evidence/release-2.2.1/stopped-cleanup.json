@@ -1,0 +1,26 @@
+{
+  "author": "Ethan",
+  "timestamp_utc": "20261029T185627Z",
+  "method": "Recoverable move to private Trash folder",
+  "items": [
+    {
+      "source": "/private/tmp/aag-release-2.2.1-20261029",
+      "trash": "/Users/ethantarnarider/.Trash/agent-approval-gate-stopped-20261029T185627Z/aag-release-2.2.1-20261029"
+    },
+    {
+      "source": "/private/tmp/aag-221-native-foreground-20261029",
+      "trash": "/Users/ethantarnarider/.Trash/agent-approval-gate-stopped-20261029T185627Z/aag-221-native-foreground-20261029"
+    },
+    {
+      "source": "/private/tmp/aag-221-native-live-20261029",
+      "trash": "/Users/ethantarnarider/.Trash/agent-approval-gate-stopped-20261029T185627Z/aag-221-native-live-20261029"
+    }
+  ],
+  "source_head": "96758c06d0592e734653815d7b26a0416646ea64",
+  "source_checkout_clean": true,
+  "saved_foreground_evidence": "/Users/ethantarnarider/Documents/ChatGPT/Open source/agent-approval-gate/evidence/release-2.2.1/foreground",
+  "live_session_started": false,
+  "owned_processes_after_shutdown": 0,
+  "goal": "paused; incomplete",
+  "remote_changes": "none during foreground pass or shutdown"
+}

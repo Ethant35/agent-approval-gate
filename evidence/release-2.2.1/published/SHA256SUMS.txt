@@ -1,0 +1,2 @@
+9afd952a2c197f1263ceb6989c9a553a7b61373df997abc90bd4da5fc3f3b969  Agent-Approval-Gate-2.2.1-arm64.dmg
+95bee6d2891c958b33e9f0ad809fb70a87e50e81774004650fd822b558bb8b7a  agent-approval-gate-2.2.1.tgz

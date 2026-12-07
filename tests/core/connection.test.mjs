@@ -245,6 +245,17 @@ test('managed Codex connection waits for MCP initialize, scopes requests, and re
     assert.ok(connected.connectedAt);
     assert.ok(connected.lastSeenAt);
 
+    const { tools } = await client.listTools();
+    const submitTool = tools.find((tool) => tool.name === 'aag_submit');
+    assert.match(
+      submitTool.description,
+      /resourceScope must be exactly the same absolute path as parameters\.path/,
+    );
+    assert.match(
+      submitTool.inputSchema.properties.action.properties.resourceScope.description,
+      /not its folder or the workspace/,
+    );
+
     const action = {
       id: 'managed-pending',
       category: 'filesystem',

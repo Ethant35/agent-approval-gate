@@ -1,3 +1,12 @@
+# 2.2.1
+
+- Keep approval headings, close controls and long paths readable in short windows.
+- Distinguish the dashboard connection from the Codex connection and clarify saved-policy behavior.
+- Preserve isolated test state when choosing a workspace; correct the singular audit count and operation guide.
+- Open the workspace chooser as a window sheet. The previous modal chooser held accessibility presses (VoiceOver, UI automation) open until it closed.
+- Tell agents in the MCP tool schema that a filesystem `resourceScope` must equal `parameters.path`. A live Codex session was denied after sending the workspace folder. Policy behavior is unchanged; the MCP server now reports 2.2.1.
+- Package the merged repairs. Qualification status: docs/release-2.2.1.md.
+
 # 2.2.0
 
 - Add Start Codex, scoped session credentials, MCP handshake status, disconnect and revocation. Keep all configuration local to the invocation.

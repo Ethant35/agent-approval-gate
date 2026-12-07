@@ -909,6 +909,12 @@ final class LauncherApplication: NSObject, NSApplicationDelegate {
   }
 
   @objc private func chooseWorkspace(_ sender: Any?) {
+    // Present the chooser as a window sheet. A synchronous runModal inside the
+    // button action would hold an accessibility press (VoiceOver or UI
+    // automation) open until the chooser closes. Deferring to the main queue is
+    // not enough: NSButtonCell.performClick spins a nested event loop that
+    // drains the main queue before the press returns.
+    guard window.attachedSheet == nil, !terminationRequested else { return }
     let panel = NSOpenPanel()
     panel.canChooseFiles = false
     panel.canChooseDirectories = true
@@ -916,7 +922,16 @@ final class LauncherApplication: NSObject, NSApplicationDelegate {
     panel.resolvesAliases = true
     panel.prompt = "Use Workspace"
     panel.message = "Choose the folder where mediated file actions may run."
-    guard panel.runModal() == .OK, let url = panel.url else { return }
+    panel.beginSheetModal(for: window) { [weak self, weak panel] response in
+      MainActor.assumeIsolated {
+        guard let self, response == .OK, let url = panel?.url else { return }
+        self.useChosenWorkspace(url)
+      }
+    }
+  }
+
+  private func useChosenWorkspace(_ url: URL) {
+    guard !terminationRequested else { return }
     do {
       guard let workspace = try GatewayProcess.canonicalDirectoryForUI(url) else {
         showError("Choose an existing workspace directory.")

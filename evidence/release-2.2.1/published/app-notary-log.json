@@ -1,0 +1,37 @@
+{
+  "logFormatVersion": 1,
+  "jobId": "a9a8f888-d661-4777-8fa9-c971c3dbc6d8",
+  "status": "Accepted",
+  "statusSummary": "Ready for distribution",
+  "statusCode": 0,
+  "archiveFilename": "app-submit.zip",
+  "uploadDate": "2026-12-07T07:54:48.773Z",
+  "sha256": "51d28667c894d68ae4bc6bfaa1e86a87d1e8f318cb87f47d69ccec8eb7ea0598",
+  "ticketContents": [
+    {
+      "path": "app-submit.zip/Agent Approval Gate.app",
+      "digestAlgorithm": "SHA-256",
+      "cdhash": "93aea0df3358d07fa6ccd43809f834f8a7b2b54f",
+      "arch": "arm64"
+    },
+    {
+      "path": "app-submit.zip/Agent Approval Gate.app/Contents/MacOS/AgentApprovalGate",
+      "digestAlgorithm": "SHA-256",
+      "cdhash": "93aea0df3358d07fa6ccd43809f834f8a7b2b54f",
+      "arch": "arm64"
+    },
+    {
+      "path": "app-submit.zip/Agent Approval Gate.app/Contents/Resources/runtime/bin/node",
+      "digestAlgorithm": "SHA-256",
+      "cdhash": "ab607b67dbcc79da0f8cbfa3172590985697a0b9",
+      "arch": "arm64"
+    },
+    {
+      "path": "app-submit.zip/Agent Approval Gate.app/Contents/Resources/gateway/dist/safe-fs",
+      "digestAlgorithm": "SHA-256",
+      "cdhash": "f3a4c2ef8db5a48e40e8cc8f286d6cbf6ccb57b6",
+      "arch": "arm64"
+    }
+  ],
+  "issues": null
+}
