@@ -1,0 +1,50 @@
+
+> agent-approval-gate@2.2.1 test:core
+> node --test --test-concurrency=1 tests/core/*.test.mjs
+
+✔ summary, detail and health routes preserve principal boundaries (174.244583ms)
+✔ active request cap rejects before persistence and cancellation restores capacity (460.365792ms)
+✔ CLI lists and exports every page, and reads a valid escaped result (652.868917ms)
+✔ managed Codex connection waits for MCP initialize, scopes requests, and revokes on disconnect (2323.217625ms)
+✔ gateway restart revokes persisted desktop credentials and cancels their pending work (12.223417ms)
+✔ launch artifact removal failure retains a retryable cleanup handle (2521.996ms)
+✔ partial launch cleanup failure keeps a handle and makes gateway shutdown report failure (175.084708ms)
+✔ managed launcher rejects exposed config and honors stop during its launch check (121.647125ms)
+✔ actual 2.1.0 desktop profile upgrades with its policy, pending request and useful result (472.766333ms)
+✔ actual 2.0.0 state gets a pre-update backup and remains useful after restore into old CLI (948.650958ms)
+✔ desktop tutorial uses a real isolated pending action and keeps operator access off HTTP (236.707875ms)
+✔ desktop remembers workspace policies and isolates histories without reapplying defaults (469.873667ms)
+✔ denied tutorial leaves its file unchanged and replay uses a fresh isolated session (350.291375ms)
+✔ summary pages bound payloads and preserve every row plus older pending work (361.052125ms)
+✔ summary pages include the whole active admission limit despite large private metadata (74.614125ms)
+✔ CLI cold backup and restore preserve pending approval through a useful write (550.726417ms)
+✔ CLI refuses to start from an INCOMPLETE state directory (85.463959ms)
+✔ cold backup restores pending state and can approve a useful result (383.717834ms)
+✔ backup refuses a live gateway and an existing destination without changing it (138.810458ms)
+✔ restore rejects a tampered backup before creating a destination (170.8625ms)
+✔ backup rejects symlink and hardlinked credentials and leaves marked partial output (173.349084ms)
+✔ backup rejects missing and malformed credentials and keeps partial output marked (231.135916ms)
+✔ human policy rehearsal compares rules and scope without changing requests, policy, budgets or files (171.616041ms)
+✔ allow previews for file, process, subagent and HTTP actions cause no execution (147.657667ms)
+✔ generated reservation, release, and settlement sequences match an independent ledger (44.591958ms)
+✔ generated over-budget transactions roll back earlier reservations completely (14.273708ms)
+✔ generated filesystem path spellings canonicalize idempotently in parsed policies (29.251208ms)
+✔ generated equivalent filesystem paths cannot bypass a matching deny entry (1.565458ms)
+✔ SIGKILL restart preserves pending requests without stale lock obstruction (333.508042ms)
+✔ second server cannot take a live lease and loss of lease stops the first server (414.794458ms)
+✔ credential symlink is rejected without changing its target (104.813666ms)
+✔ repeated empty lease marker refusal can be recovered offline without deleting it (645.176ms)
+✔ stale legacy numeric lease marker is reclaimed by the native helper (139.757333ms)
+✔ live numeric and malformed legacy lease markers fail closed without changing them (263.880458ms)
+✔ full database rolls back request plus audit, preserving committed budget and readable state (6.028833ms)
+✔ corrupt database fails startup without replacing the file (109.646542ms)
+✔ write lock fault puts the service in fail-closed recovery mode (8517.525ms)
+✔ actual v1.0.1 crash state upgrades with pending work and unsettled cost intact (727.973667ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23369.792833
