@@ -19,6 +19,7 @@ Base URL: `http://127.0.0.1:3741/v1`. All API calls require `Authorization: Bear
 | GET | `/budgets` | Human; maximum/reserved/settled/remaining per session/currency |
 | GET | `/audit/:sequence` | Human; complete audit detail |
 | GET | `/health` | Human; availability, preparations, executions, uptime |
+| GET | `/notifications/pending` | Human; pending approvals as `{id, agentId, summary, workspace, createdAt, expiresAt}` for desktop notifications. `summary` is a fixed label plus a file name, executable name or host name. No contents, arguments, bodies, query strings, full paths or approval tokens. |
 | GET | `/audit` | Human; ordered transitions, policy decisions, results and settlements |
 | POST | `/agents` | Human; `{ "agentId": "reviewer", "sessionIds": ["demo"] }`; returns scoped credential once |
 | POST | `/agents/:id/revoke` | Human; `{}`; revokes an issued credential and cancels its active requests |

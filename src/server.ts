@@ -19,6 +19,7 @@ import { z } from 'zod';
 import { actionSchema, type Action, type Policy } from './contracts.js';
 import { parsePolicy, defaultPolicy, evaluate, within } from './policy.js';
 import { Store, type Stored } from './store.js';
+import { pendingNotice } from './notifications.js';
 import { execute, snapshot, processSupported } from './executor.js';
 import { acquireLease } from './lease.js';
 import {
@@ -570,6 +571,13 @@ export async function startServer(
       expire();
       const who = principal(req.headers.authorization);
       return present(find(req.params.id, who), who);
+    });
+    // Desktop notifications: human only, sanitized summaries, no payloads or tokens.
+    app.get('/v1/notifications/pending', async (req) => {
+      requireHuman(req.headers.authorization);
+      expire();
+      const workspace = db.policy()!.policy.workspace;
+      return db.pendingNoticeSources().map((source) => pendingNotice(source, workspace));
     });
     app.post('/v1/requests', async (req, reply) => {
       const a = actionSchema.parse(req.body);

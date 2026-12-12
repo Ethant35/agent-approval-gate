@@ -1,3 +1,8 @@
+# Unreleased
+
+- Post macOS notifications for requests that wait for approval: agent, workspace folder and a sanitized summary only. Clicking one opens that request in the dashboard. Notifications are withdrawn when the request leaves the pending state or the gateway stops. New human-only API: `GET /v1/notifications/pending`.
+- Dashboard `#request-<id>` links open, reveal and focus that request.
+
 # 2.2.1
 
 - Keep approval headings, close controls and long paths readable in short windows.

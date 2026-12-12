@@ -82,6 +82,11 @@ function mergeBy<T>(current: T[], incoming: T[], key: (item: T) => string) {
   const seen = new Set(incoming.map(key));
   return [...incoming, ...current.filter((item) => !seen.has(key(item)))];
 }
+// Desktop notifications and in-page links open a request with #request-<id>.
+function requestIdFromHash(hash: string) {
+  const match = /^#request-([A-Za-z0-9][A-Za-z0-9_.-]{0,95})$/.exec(hash);
+  return match ? match[1]! : '';
+}
 function statusClass(state: string) {
   return `status status-${state.toLowerCase().replaceAll('_', '-')}`;
 }
@@ -215,6 +220,10 @@ function App() {
   const confirmDialogRef = useRef<HTMLDialogElement>(null);
   const confirmCloseRef = useRef<HTMLButtonElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const [focusRequestId, setFocusRequestId] = useState(() =>
+    requestIdFromHash(window.location.hash),
+  );
+  const [focusNotice, setFocusNotice] = useState('');
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -587,6 +596,35 @@ function App() {
       }),
     [snapshot.requests, requestDetails, filter, search],
   );
+  useEffect(() => {
+    const onHashChange = () => setFocusRequestId(requestIdFromHash(window.location.hash));
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+  useEffect(() => {
+    if (!focusRequestId || !connected) return;
+    if (!snapshot.requests.some((record) => record.action.id === focusRequestId)) {
+      setFocusNotice(`Request ${focusRequestId} is not in the loaded list.`);
+      setFocusRequestId('');
+      return;
+    }
+    if (!visibleRequests.some((record) => record.action.id === focusRequestId)) {
+      // Clear the filters so the requested card is rendered, then try again.
+      setFilter('all');
+      setSearch('');
+      return;
+    }
+    const card = document.querySelector<HTMLElement>(
+      `[data-request-id="${CSS.escape(focusRequestId)}"]`,
+    );
+    if (!card) return;
+    const details = card.querySelector<HTMLDetailsElement>('details.details');
+    if (details && !details.open) details.open = true;
+    card.scrollIntoView({ block: 'start' });
+    card.focus({ preventScroll: true });
+    setFocusNotice('');
+    setFocusRequestId('');
+  }, [focusRequestId, connected, snapshot.requests, visibleRequests]);
   const pending = snapshot.requests.filter((item) => item.state === 'PENDING_APPROVAL');
   const activeSessions = new Map<string, RequestRecord[]>();
   snapshot.requests
@@ -812,6 +850,19 @@ function App() {
               </button>
             </div>
           )}
+          {focusNotice && (
+            <div role="status" className="alert inline-alert">
+              {focusNotice}
+              <button
+                type="button"
+                className="alert-dismiss"
+                aria-label="Dismiss notice"
+                onClick={() => setFocusNotice('')}
+              >
+                ×
+              </button>
+            </div>
+          )}
           {desktopBootstrap?.mode === 'tutorial' && (
             <section className="tutorial-guide" aria-labelledby="tutorial-title">
               <h2 id="tutorial-title">Safe approval walkthrough</h2>
@@ -1010,6 +1061,8 @@ function App() {
                   <article
                     className={`request-card ${request.state === 'PENDING_APPROVAL' ? 'is-pending' : ''}`}
                     key={request.action.id}
+                    data-request-id={request.action.id}
+                    tabIndex={-1}
                     id={
                       request.action.id === desktopBootstrap?.tutorialRequestId
                         ? 'tutorial-request'
