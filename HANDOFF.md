@@ -42,6 +42,7 @@ Always-allow rules:
 
 - Native short-window resizing is covered only by browser viewport tests.
 - At phone width, the browser dashboard's top header is wider than the window. This is older than these branches.
+- The v1.0.1 upgrade test can fail with "resource changed" if another process creates folders in the shared temp folder. The old v1.0.1 binary has that bug (fixed in 2.0.0). Run core tests with a private `TMPDIR`.
 - Start Codex uses the global Codex model.
 - `npm audit --audit-level=high` fails on `main`: two critical advisories: Vite below 6.4.6 (build tool, GHSA-p4f5-76q4-ffq7) and `cross-spawn` (runtime, through the MCP SDK; the advisories describe Windows only). The main checkout has an uncommitted Vite 6.4.6 edit of unknown origin; Ethan must decide on it. This blocks a release under CONSTRAINTS.md.
 
