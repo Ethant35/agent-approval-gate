@@ -15,6 +15,10 @@ export type PendingNoticeSource = {
   url?: string | null;
   method?: string | null;
   runner?: string | null;
+  // Facts about the hidden parts of a request. Used only to refuse a quick approval.
+  parameterKeys?: string | null;
+  requestedPermissions?: string | null;
+  hasCost?: number | null;
   createdAt: string;
   expiresAt: string;
 };
@@ -24,6 +28,7 @@ export type PendingNotice = {
   agentId: string;
   summary: string;
   workspace: string;
+  quickApprove: boolean;
   createdAt: string;
   expiresAt: string;
 };
@@ -73,12 +78,42 @@ export function noticeSummary(source: PendingNoticeSource): string {
   return runner ? `Launch subagent ${runner}` : 'Launch subagent';
 }
 
+// A request may be approved from its notification only when the notification already
+// identifies the whole action: a free read of one plainly named, non-hidden file directly
+// in the workspace folder. Everything else is consequential, or has parts the notification
+// must hide (folders, arguments, contents, URLs), and needs the full detail view.
+export function quickApprovable(source: PendingNoticeSource, workspace: string): boolean {
+  if (source.category !== 'filesystem' || source.operation !== 'read' || !source.path) return false;
+  const name = path.posix.basename(source.path);
+  let permissions: unknown;
+  try {
+    permissions = JSON.parse(source.requestedPermissions ?? '');
+  } catch {
+    return false;
+  }
+  const label = path.posix.basename(workspace);
+  return (
+    source.path === path.posix.join(workspace, name) &&
+    /^[A-Za-z0-9_][A-Za-z0-9 ._()+-]*$/.test(name) &&
+    displayName(name) === name &&
+    label !== '' &&
+    displayName(label) === label &&
+    displayName(source.agentId) === source.agentId &&
+    !source.id.includes('..') &&
+    source.parameterKeys === 'path' &&
+    source.hasCost === 0 &&
+    Array.isArray(permissions) &&
+    permissions.every((permission) => permission === 'filesystem:read')
+  );
+}
+
 export function pendingNotice(source: PendingNoticeSource, workspace: string): PendingNotice {
   return {
     id: source.id,
     agentId: displayName(source.agentId),
     summary: noticeSummary(source),
     workspace: lastSegment(workspace) || displayName(workspace),
+    quickApprove: quickApprovable(source, workspace),
     createdAt: source.createdAt,
     expiresAt: source.expiresAt,
   };

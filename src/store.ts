@@ -189,7 +189,7 @@ export class Store {
   }
   // Only the fields a notification may summarize. Contents, arguments, bodies and
   // approval tokens are never read here.
-  pendingNoticeSources(limit = 100): PendingNoticeSource[] {
+  pendingNoticeSources(id?: string): PendingNoticeSource[] {
     return this.db
       .prepare(
         `SELECT json_extract(json,'$.action.id') AS id,
@@ -201,12 +201,16 @@ export class Store {
           json_extract(json,'$.action.parameters.url') AS url,
           json_extract(json,'$.action.parameters.method') AS method,
           json_extract(json,'$.action.parameters.runner') AS runner,
+          (SELECT group_concat(key) FROM json_each(requests.json,'$.action.parameters')) AS parameterKeys,
+          json_extract(json,'$.action.requestedPermissions') AS requestedPermissions,
+          json_type(json,'$.action.maxCost') IS NOT NULL AS hasCost,
           json_extract(json,'$.createdAt') AS createdAt,
           json_extract(json,'$.expiresAt') AS expiresAt
         FROM requests WHERE json_extract(json,'$.state')='PENDING_APPROVAL'
-        ORDER BY rowid ASC LIMIT ?`,
+          ${id === undefined ? '' : 'AND id=?'}
+        ORDER BY rowid ASC LIMIT 100`,
       )
-      .all(limit) as unknown as PendingNoticeSource[];
+      .all(...(id === undefined ? [] : [id])) as unknown as PendingNoticeSource[];
   }
   activeCount() {
     return (

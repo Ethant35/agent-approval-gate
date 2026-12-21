@@ -1,28 +1,42 @@
 # Handoff — Agent Approval Gate
 
-Author: Ethan. Updated December 7, 2026. Earlier handoff history is in git.
+Author: Ethan. Updated December 21, 2026. Earlier handoff history is in git.
 
 ## Current state
 
-- **Released:** v2.2.1, published 2026-12-07T07:59:25Z, tag `v2.2.1` at `f570a84`. Signed (Developer ID), app and DMG notarized and stapled. The public, unauthenticated download matches SHA256SUMS; the downloaded, quarantined app passes Gatekeeper and its self-test. Evidence: `evidence/release-2.2.1/published/release.json`.
-- **Merged:** PR #11 (codex/release-2.2.1) into `main`.
-- **2.2.1 fixes beyond the October candidate:** the workspace chooser is a window sheet (the modal chooser held accessibility presses open; this caused the October automation timeouts), and the MCP `aag_submit` schema states that a filesystem `resourceScope` must equal `parameters.path`.
-- **Native and live acceptance:** `evidence/release-2.2.1/native-2026-12-06/REPORT.md`. A live Codex session (gpt-6.2-sol medium, Ethan's default) was approved in the native app and wrote the exact file.
+- **Released:** v2.2.1 (tag at `f570a84`), signed and notarized. Evidence: `evidence/release-2.2.1/published/release.json`. Nothing below is released.
+- **Merged December 12:** PR #12, macOS notifications for pending approvals. There is no record of its on-screen check, so that check is still outstanding.
+- **Draft, do not merge yet:** `codex/notification-actions`, approve or reject from a notification. Offline checks pass. It waits for the foreground checklist.
+- **Next:** scoped "always allow this exact action" rules, on their own branch and draft PR: a narrow rule, rehearsed first, saved only on explicit confirmation, and revocable.
+
+Merge with rebase merges, not squash.
+
+## Foreground checklist (needs Ethan's scoped permission)
+
+Build the app from the branch under test and run it with a new `--test-root` folder. Submit requests through the local API with the agent token. No Codex or model is needed. Allowing notifications applies to bundle ID `com.ethan.agent-approval-gate`, so the installed app shares that setting.
+
+PR #12, notifications:
+
+1. macOS asks for notification permission when a workspace first starts, and not for the tutorial.
+2. A pending write shows one banner: "Approval needed", agent · workspace folder, "Write file NAME". No contents, folder path or token appears in the banner or in Notification Center.
+3. With the app behind another window, a click brings it forward and opens that exact request with its details. The request stays pending.
+4. The notification goes away after a dashboard decision, after expiry, and after Stop Gateway.
+5. After Restart Gateway, a click on an old notification (if one remains) shows the ended-session message and decides nothing.
+
+Notification actions:
+
+6. A read of `notes.txt` directly in the workspace shows Approve and Reject. Approve completes the read once and does not bring the app forward.
+7. A write, a command, a read in a subfolder and a read of `.env` show Review and Reject, never Approve. Review opens the full details; the request stays pending.
+8. Reject on a write leaves it DENIED and creates no file.
+9. With the screen locked, Approve and Reject ask for authentication before they act.
+10. Stop the gateway process (`kill -STOP`), select Approve, and wait 10 seconds: "Decision not confirmed" appears. Resume it; the app does not send the decision again.
 
 ## Known limits
 
-- Native short-window resizing was not automated (tool limitation); only browser viewport tests cover it.
-- The app's Start Codex uses the global Codex model; it has no model setting.
-- T3 computer use cannot control Terminal; live prompts were sent with AppleScript to the Codex tab only.
-
-## Next work (Ethan, December 6)
-
-Each item gets its own branch and PR, with Ethan as author:
-
-1. macOS notifications for pending approvals: agent, action summary and workspace; clicking opens the request; never secrets or full file contents.
-2. Approve or deny from the notification with the dashboard's one-time capability and authorization checks; consequential actions still require the full detail view.
-3. "Always allow this exact action": a narrow policy rule, rehearsed first, saved only on explicit confirmation.
+- Native short-window resizing is covered only by browser viewport tests.
+- Start Codex uses the global Codex model.
+- `npm audit --audit-level=high` fails on `main`: two critical advisories: Vite below 6.4.6 (build tool, GHSA-p4f5-76q4-ffq7) and `cross-spawn` (runtime, through the MCP SDK; the advisories describe Windows only). The main checkout has an uncommitted Vite 6.4.6 edit of unknown origin; Ethan must decide on it. This blocks a release under CONSTRAINTS.md.
 
 ## Rules
 
-Commit and push as you go. Do not stage the untracked " 2" duplicate files. GitHub Actions stays disabled. Do not change global Codex configuration. Foreground use and live sessions need Ethan's explicit, scoped permission each time.
+One branch and PR per item, Ethan as author. Do not stage the untracked " 2" duplicate files. GitHub Actions stays disabled. Do not change global Codex configuration. Foreground use, live sessions and releases need Ethan's explicit permission.

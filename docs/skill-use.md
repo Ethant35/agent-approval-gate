@@ -97,3 +97,7 @@ Author: Ethan. No skill was invoked. Ethan stopped further testing and work. The
 ## 2.2.1 release — December 7, 2026
 
 Author: Ethan. No skill was invoked. Native acceptance, two live Codex sessions, signing, notarization and publication were done directly; see ../evidence/release-2.2.1/native-2026-12-06/REPORT.md.
+
+## Notification decisions — December 21, 2026
+
+Author: Ethan. No skill was invoked. Work was offline: existing test harnesses plus a native decision-client step in the lifecycle self-test.
