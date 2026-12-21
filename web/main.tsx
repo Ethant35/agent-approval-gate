@@ -1,6 +1,7 @@
 import React, { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Policy, RequestRecord, State } from '../src/contracts.js';
+import { AlwaysAllowButton, AlwaysAllowRules } from './always-allow.js';
 import { AgentConnection, PolicyControls } from './workspace-controls.js';
 import './style.css';
 
@@ -1229,6 +1230,16 @@ function App() {
                           {busyId === request.action.id ? 'Cancelling…' : 'Cancel'}
                         </button>
                       )}
+                      {['PENDING_APPROVAL', 'COMPLETED'].includes(request.state) &&
+                        desktopBootstrap?.mode !== 'tutorial' && (
+                          <AlwaysAllowButton
+                            api={api}
+                            requestId={request.action.id}
+                            pending={request.state === 'PENDING_APPROVAL'}
+                            revision={snapshot.policy.revision}
+                            onSaved={refresh}
+                          />
+                        )}
                     </div>
                   </article>
                 );
@@ -1357,6 +1368,7 @@ function App() {
                 requestIds={snapshot.requests.map((r) => r.action.id)}
               />
             )}
+            <AlwaysAllowRules api={api} value={snapshot.policy} onChanged={refresh} />
             <details className="details policy-json">
               <summary>View complete policy</summary>
               <pre>{JSON.stringify(snapshot.policy.policy, null, 2)}</pre>

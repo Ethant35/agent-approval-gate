@@ -65,7 +65,7 @@ export class Store {
       { revision: number; json: string } | undefined;
     return r ? { revision: r.revision, policy: JSON.parse(r.json) } : undefined;
   }
-  apply(policy: Policy) {
+  apply(policy: Policy, reason = 'Human installed policy') {
     return this.transaction(() => {
       for (const b of policy.budgets) {
         const old = this.db
@@ -88,7 +88,7 @@ export class Store {
       this.db
         .prepare('INSERT INTO policies(json,at) VALUES(?,?)')
         .run(JSON.stringify(policy), new Date().toISOString());
-      this.audit('', 'POLICY_APPLIED', 'Human installed policy');
+      this.audit('', 'POLICY_APPLIED', reason);
       return this.policy()!;
     });
   }

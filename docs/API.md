@@ -16,6 +16,10 @@ Base URL: `http://127.0.0.1:3741/v1`. All API calls require `Authorization: Bear
 | GET | `/policy` | Human; returns `{revision, policy}` |
 | POST | `/policy/preview` | Human; draft `yaml`, required `expectedRevision`, and 1–20 combined `requestIds` / full sample `actions`. Read-only rehearsal. |
 | POST | `/policy` | Human; `{ "yaml": "version: 1\n...", "expectedRevision": 1 }`; revision is optional for existing callers |
+| POST | `/requests/:id/always-allow/rehearse` | Human; `{}`. For a pending or completed request. Returns `{rehearsal, revision, rule, results}` and saves nothing. |
+| POST | `/requests/:id/always-allow` | Human; `{ "rehearsal": "one-time ticket", "confirm": true }`. The ticket is valid for 5 minutes, one request and one policy revision; `409` if the policy changed. |
+| GET | `/policy/always-allow/:ruleId` | Human; `{rule, action}`. `action` is `null` unless the saved source request really matches the rule. |
+| POST | `/policy/always-allow/:ruleId/revoke` | Human; `{ "expectedRevision": 3 }`; `409` if the policy changed. Removes only always-allow rules. |
 | GET | `/budgets` | Human; maximum/reserved/settled/remaining per session/currency |
 | GET | `/audit/:sequence` | Human; complete audit detail |
 | GET | `/health` | Human; availability, preparations, executions, uptime |

@@ -1,6 +1,7 @@
 import { parse } from 'yaml';
 import path from 'node:path';
 import { realpathSync } from 'node:fs';
+import { exactDigest } from './exact-rule.js';
 import { policySchema, type Policy, type Action } from './contracts.js';
 export function within(root: string, target: string) {
   return target === root || target.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
@@ -33,6 +34,15 @@ export function parsePolicy(yaml: string): Policy {
   if (new Set(p.budgets.map((b) => b.sessionId + ':' + b.currency)).size !== p.budgets.length)
     throw Error('Duplicate budget');
   return p;
+}
+export function ruleMatches(r: Policy['rules'][number], a: Action) {
+  return (
+    (!r.agentId || r.agentId === a.agentId) &&
+    (!r.sessionId || r.sessionId === a.sessionId) &&
+    (!r.category || r.category === a.category) &&
+    (!r.operation || r.operation === a.operation) &&
+    (!r.exact || (r.exact.resourceScope === a.resourceScope && r.exact.sha256 === exactDigest(a)))
+  );
 }
 export function evaluate(p: Policy, a: Action) {
   const pair = {
@@ -82,13 +92,7 @@ export function evaluate(p: Policy, a: Action) {
       throw Error('HTTP destination denied');
     if (!a.parameters.method) throw Error('HTTP method required');
   }
-  const rule = p.rules.find(
-    (r) =>
-      (!r.agentId || r.agentId === a.agentId) &&
-      (!r.sessionId || r.sessionId === a.sessionId) &&
-      (!r.category || r.category === a.category) &&
-      (!r.operation || r.operation === a.operation),
-  );
+  const rule = p.rules.find((r) => ruleMatches(r, a));
   return { effect: rule?.effect || p.default, reason: rule ? `Rule ${rule.id}` : 'Default policy' };
 }
 export function defaultPolicy(workspace: string): Policy {

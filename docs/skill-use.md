@@ -101,3 +101,7 @@ Author: Ethan. No skill was invoked. Native acceptance, two live Codex sessions,
 ## Notification decisions — December 21, 2026
 
 Author: Ethan. No skill was invoked. Work was offline: existing test harnesses plus a native decision-client step in the lifecycle self-test.
+
+## Always-allow rules — December 21, 2026
+
+Author: Ethan. No skill was invoked. Work was offline with the existing test harnesses.

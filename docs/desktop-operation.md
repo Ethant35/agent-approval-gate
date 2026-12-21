@@ -26,6 +26,12 @@ Every notification has a Reject button. Approve appears only when the notificati
 
 The app withdraws a notification when its request is no longer pending or the gateway stops. A notification from an ended gateway session opens the app but not the request.
 
+## Always allow an exact action
+
+Select Always allow… on a pending or completed request. The app first rehearses the rule and shows the exact action, its decision now and with the rule, and whether other recent requests would change. Nothing is saved until you select Save always-allow rule. Saving does not run or approve the request. Like every policy change, it means that pending requests must be submitted again.
+
+Later requests from the same agent run without asking only if every detail matches. The Policy section lists these rules, shows the exact action and has a Revoke button. Revoking stops later requests; it cannot undo or stop an action that already started. See POLICY.md for the matching rules and the risk with scripts.
+
 ## Connect Codex
 
 Install Codex CLI separately and sign in using its normal setup. Choose a workspace, then Start Codex. The app opens Terminal with invocation-only MCP settings and a credential scoped to this agent/session. It does not write global Codex configuration or install Codex. Codex CLI 0.164.0 is the qualified client. The managed session uses --no-daemon so its MCP server and processes belong to that session. The app checks standard local executable locations and its inherited PATH. If it cannot find the CLI, check the local installation and retry.

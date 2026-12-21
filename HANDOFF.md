@@ -7,13 +7,14 @@ Author: Ethan. Updated December 21, 2026. Earlier handoff history is in git.
 - **Released:** v2.2.1 (tag at `f570a84`), signed and notarized. Evidence: `evidence/release-2.2.1/published/release.json`. Nothing below is released.
 - **Merged December 12:** PR #12, macOS notifications for pending approvals. There is no record of its on-screen check, so that check is still outstanding.
 - **Draft, do not merge yet:** `codex/notification-actions`, approve or reject from a notification. Offline checks pass. It waits for the foreground checklist.
-- **Next:** scoped "always allow this exact action" rules, on their own branch and draft PR: a narrow rule, rehearsed first, saved only on explicit confirmation, and revocable.
+- **Draft, do not merge yet:** `codex/always-allow-rules`, stacked on the branch above: always allow one exact action, rehearsed first, saved only on explicit confirmation, revocable. Offline checks pass.
 
-Merge with rebase merges, not squash.
+Use rebase merges, not squash. Merge the notification branch first. Then rebase the rules branch onto `main`, retarget its PR and merge it.
+
 
 ## Foreground checklist (needs Ethan's scoped permission)
 
-Build the app from the branch under test and run it with a new `--test-root` folder. Submit requests through the local API with the agent token. No Codex or model is needed. Allowing notifications applies to bundle ID `com.ethan.agent-approval-gate`, so the installed app shares that setting.
+Build the app from the rules branch, which contains all three features, and run it with a new `--test-root` folder. Submit requests through the local API with the agent token. No Codex or model is needed. Allowing notifications applies to bundle ID `com.ethan.agent-approval-gate`, so the installed app shares that setting.
 
 PR #12, notifications:
 
@@ -31,9 +32,16 @@ Notification actions:
 9. With the screen locked, Approve and Reject ask for authentication before they act.
 10. Stop the gateway process (`kill -STOP`), select Approve, and wait 10 seconds: "Decision not confirmed" appears. Resume it; the app does not send the decision again.
 
+Always-allow rules:
+
+11. On a pending write, Always allow… opens a readable dialog in the native window with the exact action and the rehearsal. Escape saves nothing and returns focus.
+12. Save, then submit the same action again: it runs with no notification. Change one character of the content: it asks.
+13. Policy lists the rule and its exact action. After Stop and Restart Gateway the rule is still there. Revoke it: the same action asks again.
+
 ## Known limits
 
 - Native short-window resizing is covered only by browser viewport tests.
+- At phone width, the browser dashboard's top header is wider than the window. This is older than these branches.
 - Start Codex uses the global Codex model.
 - `npm audit --audit-level=high` fails on `main`: two critical advisories: Vite below 6.4.6 (build tool, GHSA-p4f5-76q4-ffq7) and `cross-spawn` (runtime, through the MCP SDK; the advisories describe Windows only). The main checkout has an uncommitted Vite 6.4.6 edit of unknown origin; Ethan must decide on it. This blocks a release under CONSTRAINTS.md.
 
