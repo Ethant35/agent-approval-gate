@@ -17,7 +17,8 @@ import { randomBytes, randomUUID, timingSafeEqual, createHash } from 'node:crypt
 import { stringify } from 'yaml';
 import { z } from 'zod';
 import { actionSchema, type Action, type Policy } from './contracts.js';
-import { parsePolicy, defaultPolicy, evaluate, within } from './policy.js';
+import { parsePolicy, defaultPolicy, evaluate, ruleMatches, within } from './policy.js';
+import { createExactRule, withExactRule, withoutExactRule, type ExactRule } from './exact-rule.js';
 import { Store, type Stored } from './store.js';
 import { pendingNotice, quickApprovable } from './notifications.js';
 import { execute, snapshot, processSupported } from './executor.js';
@@ -709,6 +710,16 @@ export async function startServer(
       requireHuman(req.headers.authorization);
       return db.policy();
     });
+    const decision = (policy: Policy, action: Action) => {
+      try {
+        return evaluate(policy, action);
+      } catch (error) {
+        return {
+          effect: 'deny',
+          reason: error instanceof Error ? error.message : 'Invalid action',
+        };
+      }
+    };
     app.post('/v1/policy/preview', async (req, reply) => {
       requireHuman(req.headers.authorization);
       const input = z
@@ -737,16 +748,6 @@ export async function startServer(
         }),
         ...input.actions.map((action) => ({ action, source: 'sample' as const })),
       ];
-      const decision = (policy: Policy, action: Action) => {
-        try {
-          return evaluate(policy, action);
-        } catch (error) {
-          return {
-            effect: 'deny',
-            reason: error instanceof Error ? error.message : 'Invalid action',
-          };
-        }
-      };
       // Policy evaluation only. Do not insert, snapshot, reserve, approve or execute here.
       return {
         revision: current.revision,
@@ -765,6 +766,100 @@ export async function startServer(
           'Policy decisions only. No actions executed, approvals granted, or changes saved. File state, DNS, credentials, available budgets and runtime limits are checked when a real request runs.',
       };
     });
+    // "Always allow this exact action". A rehearsal issues a one-time ticket; only that
+    // ticket, with an explicit confirmation and an unchanged policy, can save the rule.
+    const rehearsals = new Map<
+      string,
+      { requestId: string; revision: number; rule: ExactRule; expires: number }
+    >();
+    const exactCandidate = (id: string) => {
+      const r = find(id, 'human');
+      if (!['PENDING_APPROVAL', 'COMPLETED'].includes(r.state))
+        throw Error('Only a pending or completed request can become an always-allow rule');
+      return r.action;
+    };
+    app.post<{ Params: { id: string } }>('/v1/requests/:id/always-allow/rehearse', async (req) => {
+      requireHuman(req.headers.authorization);
+      z.object({}).strict().parse(req.body);
+      expire();
+      const action = exactCandidate(req.params.id);
+      const current = db.policy()!;
+      const rule = createExactRule(action);
+      const draft = safePolicy(
+        parsePolicy(JSON.stringify(withExactRule(current.policy, action, rule))),
+      );
+      const others = db
+        .requestPage({ limit: 20, summary: false })
+        .items.filter((r) => r.action.id !== action.id)
+        .slice(0, 19);
+      const results = [action, ...others.map((r) => r.action)].map((sample) => ({
+        id: sample.id,
+        current: decision(current.policy, sample),
+        draft: decision(draft, sample),
+      }));
+      if (results[0]!.draft.effect !== 'allow') throw Error('The rule would not allow this action');
+      const now = Date.now();
+      for (const [key, value] of rehearsals) if (value.expires <= now) rehearsals.delete(key);
+      if (rehearsals.size >= 32) rehearsals.delete(rehearsals.keys().next().value!);
+      const rehearsal = randomBytes(32).toString('hex');
+      rehearsals.set(rehearsal, {
+        requestId: action.id,
+        revision: current.revision,
+        rule,
+        expires: now + 300_000,
+      });
+      return { rehearsal, revision: current.revision, rule, results };
+    });
+    app.post<{ Params: { id: string } }>('/v1/requests/:id/always-allow', async (req, reply) => {
+      requireHuman(req.headers.authorization);
+      const input = z
+        .object({ rehearsal: z.string().regex(/^[a-f0-9]{64}$/), confirm: z.literal(true) })
+        .strict()
+        .parse(req.body);
+      expire();
+      const ticket = rehearsals.get(input.rehearsal);
+      if (!ticket || ticket.requestId !== req.params.id || ticket.expires <= Date.now())
+        throw Error('Rehearse this rule again before saving it');
+      rehearsals.delete(input.rehearsal);
+      const current = db.policy()!;
+      if (ticket.revision !== current.revision)
+        return reply.code(409).send({ error: 'Policy changed. Rehearse the rule again.' });
+      const action = exactCandidate(ticket.requestId);
+      const draft = safePolicy(
+        parsePolicy(JSON.stringify(withExactRule(current.policy, action, ticket.rule))),
+      );
+      const saved = db.apply(
+        draft,
+        `Human saved always-allow rule ${ticket.rule.id} from request ${ticket.requestId}`,
+      );
+      return { revision: saved.revision, rule: ticket.rule };
+    });
+    app.get<{ Params: { id: string } }>('/v1/policy/always-allow/:id', async (req) => {
+      requireHuman(req.headers.authorization);
+      const rule = db.policy()!.policy.rules.find((r) => r.id === req.params.id && r.exact);
+      if (!rule) throw Error('Always-allow rule not found');
+      // Show the source request only if the rule really matches it.
+      const source = db.get(rule.exact!.requestId);
+      return { rule, action: source && ruleMatches(rule, source.action) ? source.action : null };
+    });
+    app.post<{ Params: { id: string } }>(
+      '/v1/policy/always-allow/:id/revoke',
+      async (req, reply) => {
+        requireHuman(req.headers.authorization);
+        const { expectedRevision } = z
+          .object({ expectedRevision: z.number().int().positive() })
+          .strict()
+          .parse(req.body);
+        const current = db.policy()!;
+        if (expectedRevision !== current.revision)
+          return reply.code(409).send({ error: 'Policy changed. Reload it before revoking.' });
+        const saved = db.apply(
+          withoutExactRule(current.policy, req.params.id),
+          `Human revoked always-allow rule ${req.params.id}`,
+        );
+        return { revision: saved.revision };
+      },
+    );
     app.post('/v1/policy', async (req, reply) => {
       requireHuman(req.headers.authorization);
       const { yaml, expectedRevision } = z

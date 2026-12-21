@@ -16,6 +16,14 @@ From 1.0.1, absolute policy paths normalize repeated separators, dot components,
 
 Deny path/origin restrictions always win over allowlists and rules. Consequential actions require approval under the shipped default. An operator may explicitly choose `allow`; this is never an implicit fallback. No tool argument or prompt can set the gateway's approval state.
 
+## Always-allow rules
+
+"Always allow" in the dashboard saves a rule with an `exact` condition: the resource scope, a SHA-256 of the complete action, and the source request ID. The digest covers the category, operation, scope, every parameter and the declared cost. Any difference, including a path alias or an invisible character, needs a new approval. The rule applies to one agent, in any session. It ignores the request ID, timestamp, requested permissions and result format, which do not change what runs.
+
+An exact rule can only `allow`. The gateway inserts it just before the approval rule it overrides. It refuses to create one when any deny rule covers the action. Workspace, deny-path, command, network, budget and identity checks still apply on every run. A policy holds at most 100 of these rules. Gateway versions without this feature reject a policy that contains one.
+
+An exact command is not an exact effect: a command can do something different if files that it uses change. Do not save a rule for a script that the agent can edit.
+
 ## Full example
 
 ```yaml

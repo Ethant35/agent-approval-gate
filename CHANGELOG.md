@@ -1,5 +1,6 @@
 # Unreleased
 
+- Always allow one exact action from a pending or completed request. The gateway rehearses the rule first and saves it only with a one-time rehearsal ticket and explicit confirmation. Any change to the action needs approval again; deny rules and all resource limits keep precedence. The dashboard lists, explains and revokes these rules.
 - Approve or reject from a macOS notification. Reject is always available. Approve is available only for a free read of one plainly named file directly in the workspace folder; every other request opens the full detail view. New human-only API: `POST /v1/notifications/:id/approve`, which refuses consequential requests and uses the dashboard's one-time token, policy and budget checks.
 - Post macOS notifications for requests that wait for approval: agent, workspace folder and a sanitized summary only. Clicking one opens that request in the dashboard. Notifications are withdrawn when the request leaves the pending state or the gateway stops. New human-only API: `GET /v1/notifications/pending`.
 - Dashboard `#request-<id>` links open, reveal and focus that request.

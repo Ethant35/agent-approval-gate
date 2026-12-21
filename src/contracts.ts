@@ -99,9 +99,22 @@ export const policySchema = z
           sessionId: id.optional(),
           category: actionSchema.shape.category.optional(),
           operation: actionSchema.shape.operation.optional(),
+          // One exact action, saved with "Always allow". See exact-rule.ts.
+          exact: z
+            .object({
+              resourceScope: actionSchema.shape.resourceScope,
+              sha256: z.string().regex(/^[a-f0-9]{64}$/),
+              requestId: id,
+            })
+            .strict()
+            .optional(),
           effect: z.enum(['allow', 'deny', 'approval']),
         })
-        .strict(),
+        .strict()
+        .refine(
+          (r) => !r.exact || (r.agentId && r.category && r.operation && r.effect === 'allow'),
+          'An exact rule must allow one agent, category and operation',
+        ),
     ),
   })
   .strict();

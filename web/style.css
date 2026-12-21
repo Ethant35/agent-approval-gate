@@ -1373,6 +1373,7 @@ td:first-child {
   }
   .request-actions {
     flex-direction: row;
+    flex-wrap: wrap;
     min-width: 0;
     margin-top: 13px;
   }
@@ -1508,4 +1509,29 @@ td:first-child {
   border: 1px solid var(--line);
   border-radius: 6px;
   font-size: max(12px, 0.75rem);
+}
+.always-allow pre,
+.always-allow-rules pre {
+  max-height: 200px;
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.always-allow h3 {
+  margin: 16px 0 6px;
+  font-size: 13px;
+}
+.always-allow section p,
+.always-allow > p {
+  font-size: 12px;
+}
+.always-allow-rules ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.always-allow-rules li {
+  padding: 12px 0;
+  overflow-wrap: anywhere;
 }

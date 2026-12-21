@@ -1,3 +1,9 @@
+# Always-allow rules, draft — December 21, 2026
+
+Author: Ethan. Branch `codex/always-allow-rules`, stacked on `codex/notification-actions`; not merged or released. Offline checks pass: clean install and build, types, format, 51 core tests, 63 headless browser tests, the Swift build with warnings as errors, and both native lifecycle scenarios. Core tests cover hostile digest variants, 2,000 generated action pairs, deny precedence, ticket misuse, restart and revocation. The rule dialog was checked in headless Chrome, not in the native window; see the HANDOFF.md checklist. The audit limit below still applies.
+
+---
+
 # Notification decisions, draft — December 21, 2026
 
 Author: Ethan. Branch `codex/notification-actions`, not merged or released. Offline checks pass: clean install and build, types, format, 44 core tests, 62 headless browser tests, the Swift build with warnings as errors, and both native lifecycle scenarios. The lifecycle self-test now runs notification routing and the native decision client against the bundled gateway. It posts no real notification. On-screen delivery, buttons and lock-screen authentication are not verified, for this branch or for merged PR #12; see the HANDOFF.md checklist. `npm audit --audit-level=high` currently fails on Vite (build tool) and `cross-spawn` (runtime, Windows-only advisories), so the release gate is not met.

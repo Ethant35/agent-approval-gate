@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
 import {
   mkdtempSync,
@@ -287,6 +288,70 @@ test('notification decisions update the dashboard and leave consequential reques
   await page.getByRole('button', { name: 'Confirm approval', exact: true }).click();
   await state('notify-write', 'COMPLETED');
   expect(existsSync(path.join(workspace, 'rejected.txt'))).toBe(false);
+});
+test('always-allow rule is rehearsed, confirmed, exact and revocable in the dashboard', async ({
+  page,
+}) => {
+  // The invisible character must be visible to the person who saves the rule.
+  const exact = { ...action('rule-source') };
+  exact.parameters = { ...exact.parameters, content: 'approved\u202e content' };
+  await submit(exact);
+  await connect(page);
+  const card = page.locator('[data-request-id="rule-source"]');
+  const rules = async () => (await api('/policy')).body.policy.rules.map((r: any) => r.effect);
+  const trigger = card.getByRole('button', { name: 'Always allow…' });
+  const dialog = page.getByRole('dialog', { name: 'Always allow this exact action?' });
+  await trigger.click();
+  await expect(dialog.getByRole('button', { name: 'Close without saving' })).toBeFocused();
+  await expect(dialog).toContainText('approval now, allow with the rule');
+  await expect(dialog).toContainText('approved\\u202e content');
+  await expect(dialog).toContainText('Nothing is saved yet');
+  await page.screenshot({ path: test.info().outputPath('always-allow.png') });
+  const axe = async () =>
+    expect(
+      (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
+        .violations,
+    ).toEqual([]);
+  await axe();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  expect(await rules()).toEqual(['allow']);
+
+  // A policy change behind the open dialog blocks saving.
+  await trigger.click();
+  await apply();
+  await expect(dialog.getByRole('alert')).toContainText('The policy changed');
+  await expect(dialog.getByRole('button', { name: 'Save always-allow rule' })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Go back' }).click();
+  expect(await rules()).toEqual(['allow']);
+
+  await page.setViewportSize({ width: 390, height: 600 });
+  await trigger.click();
+  await dialog.getByRole('button', { name: 'Save always-allow rule' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(card.getByRole('status')).toContainText('Rule saved');
+  expect(await rules()).toEqual(['allow', 'allow']);
+  expect(readFileSync(path.join(workspace, 'target.txt'), 'utf8')).toBe('before');
+  const panel = page.getByRole('region', { name: 'Always-allow rules' });
+  await panel.getByText('Exact action', { exact: true }).click();
+  await expect(panel).toContainText('approved\\u202e content');
+  await axe();
+  // The new controls must fit a narrow window.
+  expect(
+    await page
+      .locator('.request-card, .request-card *, .always-allow-rules, .always-allow-rules *')
+      .evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().right > innerWidth).length),
+  ).toBe(0);
+  await page.screenshot({ path: test.info().outputPath('rules-narrow.png'), fullPage: true });
+
+  await submit({ ...exact, id: 'rule-repeat' });
+  await state('rule-repeat', 'COMPLETED');
+  expect((await submit(action('rule-variant'))).state).toBe('PENDING_APPROVAL');
+  await panel.getByRole('button', { name: /^Revoke rule/ }).click();
+  await expect(panel.getByRole('status')).toContainText('Rule revoked');
+  expect(await rules()).toEqual(['allow']);
+  expect((await submit({ ...exact, id: 'rule-revoked' })).state).toBe('PENDING_APPROVAL');
 });
 test('AG-07 browser rejection', async ({ page }) => {
   await submit(action('reject'));
