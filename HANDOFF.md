@@ -35,7 +35,7 @@ Notification actions:
 
 - Native short-window resizing is covered only by browser viewport tests.
 - Start Codex uses the global Codex model.
-- `npm audit --audit-level=high` fails on `main`: critical advisories in build and test tools, including Vite below 6.4.6 (GHSA-p4f5-76q4-ffq7). The main checkout has an uncommitted Vite 6.4.6 edit of unknown origin; Ethan must decide on it. This blocks a release under CONSTRAINTS.md.
+- `npm audit --audit-level=high` fails on `main`: two critical advisories: Vite below 6.4.6 (build tool, GHSA-p4f5-76q4-ffq7) and `cross-spawn` (runtime, through the MCP SDK; the advisories describe Windows only). The main checkout has an uncommitted Vite 6.4.6 edit of unknown origin; Ethan must decide on it. This blocks a release under CONSTRAINTS.md.
 
 ## Rules
 

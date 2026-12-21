@@ -1,6 +1,6 @@
 # Notification decisions, draft — December 21, 2026
 
-Author: Ethan. Branch `codex/notification-actions`, not merged or released. Offline checks pass: clean install and build, types, format, 44 core tests, 62 headless browser tests, the Swift build with warnings as errors, and both native lifecycle scenarios. The lifecycle self-test now runs notification routing and the native decision client against the bundled gateway. It posts no real notification. On-screen delivery, buttons and lock-screen authentication are not verified, for this branch or for merged PR #12; see the HANDOFF.md checklist. `npm audit --audit-level=high` currently fails on development tools (Vite and others), so the release gate is not met.
+Author: Ethan. Branch `codex/notification-actions`, not merged or released. Offline checks pass: clean install and build, types, format, 44 core tests, 62 headless browser tests, the Swift build with warnings as errors, and both native lifecycle scenarios. The lifecycle self-test now runs notification routing and the native decision client against the bundled gateway. It posts no real notification. On-screen delivery, buttons and lock-screen authentication are not verified, for this branch or for merged PR #12; see the HANDOFF.md checklist. `npm audit --audit-level=high` currently fails on Vite (build tool) and `cross-spawn` (runtime, Windows-only advisories), so the release gate is not met.
 
 ---
 
