@@ -19,7 +19,7 @@ import { z } from 'zod';
 import { actionSchema, type Action, type Policy } from './contracts.js';
 import { parsePolicy, defaultPolicy, evaluate, within } from './policy.js';
 import { Store, type Stored } from './store.js';
-import { pendingNotice } from './notifications.js';
+import { pendingNotice, quickApprovable } from './notifications.js';
 import { execute, snapshot, processSupported } from './executor.js';
 import { acquireLease } from './lease.js';
 import {
@@ -632,41 +632,59 @@ export async function startServer(
       }
       return reply.code(201).send(present(db.get(a.id)!, who));
     });
-    app.post<{ Params: { id: string } }>('/v1/requests/:id/approve', async (req, reply) => {
-      requireHuman(req.headers.authorization);
-      if (jobs.size >= 8)
-        return reply
-          .code(429)
-          .send({ error: 'Gateway busy; approval remains pending. Try later.' });
-      const { token } = z
-        .object({ token: z.string().length(64) })
-        .strict()
-        .parse(req.body);
-      expire();
-      const r = find(req.params.id, 'human');
-      if (
-        r.state !== 'PENDING_APPROVAL' ||
-        !r.approvalToken ||
-        !secretEqual(token, r.approvalToken)
-      )
-        throw Error('Approval token unavailable, expired or consumed');
-      const policy = db.policy()!;
-      try {
-        if (policy.revision !== r.policyVersion) throw Error('Policy changed; resubmit');
-        if (evaluate(policy.policy, r.action).effect === 'deny')
-          throw Error('Policy now denies action');
-        db.transaction(() => {
-          reserve(r, policy.policy);
-          db.transition(r, 'APPROVED', 'Human approved exact immutable request');
-        });
-        schedule(r.action.id);
-      } catch (e) {
-        if (db.get(r.action.id)!.state === 'PENDING_APPROVAL')
-          db.transition(r, 'DENIED', e instanceof Error ? e.message : String(e));
-        throw e;
-      }
-      return present(db.get(r.action.id)!, 'human');
-    });
+    // One approval path for the dashboard and notifications: human credential, one-time
+    // token, pending state, unchanged policy, fresh policy decision and budget reservation.
+    const approve = (route: string, fromNotification: boolean) =>
+      app.post<{ Params: { id: string } }>(route, async (req, reply) => {
+        requireHuman(req.headers.authorization);
+        if (jobs.size >= 8)
+          return reply
+            .code(429)
+            .send({ error: 'Gateway busy; approval remains pending. Try later.' });
+        const { token } = z
+          .object({ token: z.string().length(64) })
+          .strict()
+          .parse(req.body);
+        expire();
+        const r = find(req.params.id, 'human');
+        if (
+          r.state !== 'PENDING_APPROVAL' ||
+          !r.approvalToken ||
+          !secretEqual(token, r.approvalToken)
+        )
+          throw Error('Approval token unavailable, expired or consumed');
+        const policy = db.policy()!;
+        if (fromNotification) {
+          const [source] = db.pendingNoticeSources(r.action.id);
+          if (!source || !quickApprovable(source, policy.policy.workspace))
+            return reply.code(403).send({
+              error: 'Review the full request details in the dashboard before approving it.',
+            });
+        }
+        try {
+          if (policy.revision !== r.policyVersion) throw Error('Policy changed; resubmit');
+          if (evaluate(policy.policy, r.action).effect === 'deny')
+            throw Error('Policy now denies action');
+          db.transaction(() => {
+            reserve(r, policy.policy);
+            db.transition(
+              r,
+              'APPROVED',
+              fromNotification
+                ? 'Human approved exact immutable request from a notification'
+                : 'Human approved exact immutable request',
+            );
+          });
+          schedule(r.action.id);
+        } catch (e) {
+          if (db.get(r.action.id)!.state === 'PENDING_APPROVAL')
+            db.transition(r, 'DENIED', e instanceof Error ? e.message : String(e));
+          throw e;
+        }
+        return present(db.get(r.action.id)!, 'human');
+      });
+    approve('/v1/requests/:id/approve', false);
+    approve('/v1/notifications/:id/approve', true);
     app.post<{ Params: { id: string } }>('/v1/requests/:id/deny', async (req) => {
       requireHuman(req.headers.authorization);
       z.object({}).strict().parse(req.body);

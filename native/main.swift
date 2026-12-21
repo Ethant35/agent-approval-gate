@@ -419,6 +419,103 @@ final class OriginNavigationPolicy: NSObject, WKNavigationDelegate, WKUIDelegate
   }
 }
 
+// Decides what a notification response may do. Only a known button from the active gateway
+// session can decide a request, and only a quick request can be approved. Every other
+// response opens the full detail view or does nothing.
+enum NotificationRoute: Equatable {
+  case ignore, sessionEnded, open, approve, reject
+
+  static let approveAction = "aag.approve"
+  static let rejectAction = "aag.reject"
+  static let reviewAction = "aag.review"
+
+  static func resolve(
+    action: String, requestID: String?, session: String?, activeSession: String?, quick: Bool
+  ) -> NotificationRoute {
+    let known = [approveAction, rejectAction, reviewAction, UNNotificationDefaultActionIdentifier]
+    guard known.contains(action), let requestID,
+          PendingApprovalNotifier.isValidRequestID(requestID)
+    else { return .ignore }
+    guard let session, session == activeSession else { return .sessionEnded }
+    switch action {
+    case approveAction: return quick ? .approve : .open
+    case rejectAction: return .reject
+    default: return .open
+    }
+  }
+}
+
+// Loopback client for notification decisions. It uses the same operator credential and
+// one-time approval token as the dashboard. The gateway makes every authorization check
+// and refuses to approve a consequential request through the notification endpoint.
+@MainActor
+struct PendingApprovalClient {
+  private struct Pending: Decodable {
+    let state: String
+    let approvalToken: String?
+  }
+
+  private let api: URL
+  private let authorization: String
+  private let urlSession: URLSession
+
+  init(serverURL: URL, operatorToken: String) {
+    api = serverURL.appendingPathComponent("v1")
+    authorization = "Bearer \(operatorToken)"
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+    configuration.urlCache = nil
+    configuration.httpCookieStorage = nil
+    configuration.httpShouldSetCookies = false
+    configuration.timeoutIntervalForRequest = 5
+    configuration.connectionProxyDictionary = [:]
+    urlSession = URLSession(configuration: configuration)
+  }
+
+  // Returns the body of a 2xx response only.
+  func send(_ path: String, body: Data? = nil) async -> Data? {
+    var request = URLRequest(url: api.appendingPathComponent(path))
+    request.setValue(authorization, forHTTPHeaderField: "Authorization")
+    if let body {
+      request.httpMethod = "POST"
+      request.httpBody = body
+      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+      request.setValue("human", forHTTPHeaderField: "X-AAG-Intent")
+    }
+    guard let (data, response) = try? await urlSession.data(for: request),
+          let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status)
+    else { return nil }
+    return data
+  }
+
+  func pending() async -> [PendingApprovalNotifier.Notice]? {
+    guard let data = await send("notifications/pending") else { return nil }
+    return try? JSONDecoder().decode([PendingApprovalNotifier.Notice].self, from: data)
+  }
+
+  func state(_ id: String) async -> String? { await record(id)?.state }
+
+  func approve(_ id: String) async -> Bool {
+    guard let pending = await record(id), pending.state == "PENDING_APPROVAL",
+          let token = pending.approvalToken,
+          let body = try? JSONEncoder().encode(["token": token])
+    else { return false }
+    return await send("notifications/\(id)/approve", body: body) != nil
+  }
+
+  func reject(_ id: String) async -> Bool {
+    guard PendingApprovalNotifier.isValidRequestID(id) else { return false }
+    return await send("requests/\(id)/deny", body: Data("{}".utf8)) != nil
+  }
+
+  private func record(_ id: String) async -> Pending? {
+    guard PendingApprovalNotifier.isValidRequestID(id),
+          let data = await send("requests/\(id)")
+    else { return nil }
+    return try? JSONDecoder().decode(Pending.self, from: data)
+  }
+}
+
 // Posts a macOS notification for each request that waits for approval, and withdraws it
 // when the request is no longer pending or the gateway session ends. The gateway sends
 // only sanitized summaries (agent, fixed action label with a file, command or host name,
@@ -430,30 +527,73 @@ final class PendingApprovalNotifier {
     let agentId: String
     let summary: String
     let workspace: String
+    let quickApprove: Bool
+  }
+
+  private struct Posted {
+    let identifier: String
+    let quickApprove: Bool
   }
 
   nonisolated static let requestIdKey = "requestId"
   nonisolated static let sessionKey = "gatewaySession"
-  nonisolated static let categoryIdentifier = "aag.pending-approval"
+  nonisolated static let quickCategory = "aag.pending-quick"
+  nonisolated static let reviewCategory = "aag.pending-review"
 
   let sessionID = UUID().uuidString
-  private let endpoint: URL
-  private let authorization: String
-  private let urlSession: URLSession
+  private let client: PendingApprovalClient
   private var poller: Task<Void, Never>?
-  private var posted: [String: String] = [:]
+  private var posted: [String: Posted] = [:]
+  private var deciding: Set<String> = []
+  // Kept until the session ends, so a failed decision does not disappear unseen.
+  private var unconfirmed: Set<String> = []
 
   init(serverURL: URL, operatorToken: String) {
-    endpoint = serverURL.appendingPathComponent("v1/notifications/pending")
-    authorization = "Bearer \(operatorToken)"
-    let configuration = URLSessionConfiguration.ephemeral
-    configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-    configuration.urlCache = nil
-    configuration.httpCookieStorage = nil
-    configuration.httpShouldSetCookies = false
-    configuration.timeoutIntervalForRequest = 5
-    configuration.connectionProxyDictionary = [:]
-    urlSession = URLSession(configuration: configuration)
+    client = PendingApprovalClient(serverURL: serverURL, operatorToken: operatorToken)
+  }
+
+  // Quick requests offer Approve and Reject. All others offer Review, which opens the
+  // full detail view, and Reject. Decisions need an unlocked Mac.
+  static func registerCategories(_ center: UNUserNotificationCenter) {
+    let approve = UNNotificationAction(
+      identifier: NotificationRoute.approveAction, title: "Approve",
+      options: [.authenticationRequired])
+    let review = UNNotificationAction(
+      identifier: NotificationRoute.reviewAction, title: "Review…", options: [.foreground])
+    let reject = UNNotificationAction(
+      identifier: NotificationRoute.rejectAction, title: "Reject",
+      options: [.authenticationRequired, .destructive])
+    center.setNotificationCategories([
+      UNNotificationCategory(
+        identifier: quickCategory, actions: [approve, reject], intentIdentifiers: []),
+      UNNotificationCategory(
+        identifier: reviewCategory, actions: [review, reject], intentIdentifiers: []),
+    ])
+  }
+
+  func allowsQuickApproval(_ id: String) -> Bool { posted[id]?.quickApprove == true }
+
+  // Sends one decision and never retries it. If the gateway does not confirm it, the
+  // app posts a notice so the person knows to check the request.
+  func decide(_ id: String, approve: Bool) async {
+    guard poller != nil, let entry = posted[id], !approve || entry.quickApprove,
+          deciding.insert(id).inserted
+    else { return }
+    defer { deciding.remove(id) }
+    let confirmed = approve ? await client.approve(id) : await client.reject(id)
+    guard !confirmed, poller != nil else { return }
+    let content = UNMutableNotificationContent()
+    content.title = "Decision not confirmed"
+    content.body = "Open the request to check its state."
+    content.threadIdentifier = "aag-\(sessionID)"
+    content.categoryIdentifier = Self.reviewCategory
+    content.userInfo = [Self.requestIdKey: id, Self.sessionKey: sessionID]
+    let identifier = "\(entry.identifier)-unconfirmed"
+    unconfirmed.insert(identifier)
+    let center = UNUserNotificationCenter.current()
+    try? await center.add(
+      UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+    if poller == nil { center.removeDeliveredNotifications(withIdentifiers: [identifier]) }
   }
 
   nonisolated static func isValidRequestID(_ value: String) -> Bool {
@@ -484,8 +624,9 @@ final class PendingApprovalNotifier {
   func stop() {
     poller?.cancel()
     poller = nil
-    let identifiers = Array(posted.values)
+    let identifiers = posted.values.map(\.identifier) + unconfirmed
     posted.removeAll()
+    unconfirmed.removeAll()
     guard !identifiers.isEmpty else { return }
     let center = UNUserNotificationCenter.current()
     center.removePendingNotificationRequests(withIdentifiers: identifiers)
@@ -493,31 +634,25 @@ final class PendingApprovalNotifier {
   }
 
   private func poll(_ center: UNUserNotificationCenter) async {
-    var request = URLRequest(url: endpoint)
-    request.setValue(authorization, forHTTPHeaderField: "Authorization")
-    guard let (data, response) = try? await urlSession.data(for: request),
-          (response as? HTTPURLResponse)?.statusCode == 200,
-          let notices = try? JSONDecoder().decode([Notice].self, from: data),
-          poller != nil, !Task.isCancelled
-    else { return }
+    guard let notices = await client.pending(), poller != nil, !Task.isCancelled else { return }
     let current = notices.filter { Self.isValidRequestID($0.id) }
     let currentIDs = Set(current.map(\.id))
     let withdrawn = posted.filter { !currentIDs.contains($0.key) }
     if !withdrawn.isEmpty {
-      let identifiers = Array(withdrawn.values)
+      let identifiers = withdrawn.values.map(\.identifier)
       center.removePendingNotificationRequests(withIdentifiers: identifiers)
       center.removeDeliveredNotifications(withIdentifiers: identifiers)
       for id in withdrawn.keys { posted.removeValue(forKey: id) }
     }
     for notice in current where posted[notice.id] == nil {
       let identifier = "aag-\(sessionID)-\(notice.id)"
-      posted[notice.id] = identifier
+      posted[notice.id] = Posted(identifier: identifier, quickApprove: notice.quickApprove)
       let content = UNMutableNotificationContent()
       content.title = "Approval needed"
-      content.subtitle = Self.bounded("\(notice.agentId) · \(notice.workspace)", 120)
+      content.subtitle = Self.bounded("\(notice.agentId) · \(notice.workspace)", 130)
       content.body = Self.bounded(notice.summary, 120)
       content.threadIdentifier = "aag-\(sessionID)"
-      content.categoryIdentifier = Self.categoryIdentifier
+      content.categoryIdentifier = notice.quickApprove ? Self.quickCategory : Self.reviewCategory
       content.sound = .default
       content.userInfo = [Self.requestIdKey: notice.id, Self.sessionKey: sessionID]
       try? await center.add(
@@ -933,7 +1068,9 @@ final class LauncherApplication: NSObject, NSApplicationDelegate {
     // The lifecycle self-test never asks for notification permission. A notification
     // center needs a bundle identifier.
     if !arguments.selfTest, Bundle.main.bundleIdentifier != nil {
-      UNUserNotificationCenter.current().delegate = self
+      let center = UNUserNotificationCenter.current()
+      center.delegate = self
+      PendingApprovalNotifier.registerCategories(center)
       notificationsEnabled = true
     }
     installApplicationMenu()
@@ -1628,14 +1765,22 @@ final class LauncherApplication: NSObject, NSApplicationDelegate {
     }
   }
 
-  // A notification click shows the app and opens that request in the dashboard. It never
-  // approves or rejects; that still needs the dashboard's full confirmation dialog.
-  fileprivate func openFromNotification(requestID: String?, session: String?) {
+  // A click or Review shows the app and opens that request in the dashboard; it never
+  // decides. Approve and Reject stay in the background and use the gateway's own checks.
+  fileprivate func handleNotification(action: String, requestID: String?, session: String?) async {
     guard !terminationRequested else { return }
+    let route = NotificationRoute.resolve(
+      action: action, requestID: requestID, session: session,
+      activeSession: notifier?.sessionID,
+      quick: requestID.map { notifier?.allowsQuickApproval($0) ?? false } ?? false)
+    guard route != .ignore, let requestID else { return }
+    if route == .approve || route == .reject {
+      await notifier?.decide(requestID, approve: route == .approve)
+      return
+    }
     window.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
-    guard let requestID, PendingApprovalNotifier.isValidRequestID(requestID) else { return }
-    guard let notifier, let dashboard, session == notifier.sessionID else {
+    guard route == .open, let dashboard else {
       showError("That notification belongs to a gateway session that has ended. Reopen the workspace to review its requests.")
       return
     }
@@ -1704,11 +1849,77 @@ final class LauncherApplication: NSObject, NSApplicationDelegate {
       finishSelfTest("FAIL:workspace-file-content")
       return
     }
-    selfTestWorkspaceReopened = true
-    selfTestPageStarted = false
-    preferences.set(workspace.path, forKey: "lastWorkspacePath")
-    reopenButton.isEnabled = true
-    reopenButton.performClick(nil)
+    Task { @MainActor in
+      if let failure = await notificationDecisionSelfTest(workspace: workspace) {
+        finishSelfTest("FAIL:notification-\(failure)")
+        return
+      }
+      selfTestWorkspaceReopened = true
+      selfTestPageStarted = false
+      preferences.set(workspace.path, forKey: "lastWorkspacePath")
+      reopenButton.isEnabled = true
+      reopenButton.performClick(nil)
+    }
+  }
+
+  // Runs the notification routing and decision client against the bundled gateway. It does
+  // not post a notification or ask for notification permission.
+  private func notificationDecisionSelfTest(workspace: URL) async -> String? {
+    func route(
+      _ action: String, id: String? = "r", session: String? = "s", quick: Bool = true
+    ) -> NotificationRoute {
+      .resolve(action: action, requestID: id, session: session, activeSession: "s", quick: quick)
+    }
+    guard route(NotificationRoute.approveAction) == .approve,
+          route(NotificationRoute.approveAction, quick: false) == .open,
+          route(NotificationRoute.rejectAction, quick: false) == .reject,
+          route(NotificationRoute.reviewAction) == .open,
+          route(UNNotificationDefaultActionIdentifier) == .open,
+          route(UNNotificationDismissActionIdentifier) == .ignore,
+          route("unknown") == .ignore,
+          route(NotificationRoute.approveAction, id: "../r") == .ignore,
+          route(NotificationRoute.approveAction, id: nil) == .ignore,
+          route(NotificationRoute.approveAction, session: "old") == .sessionEnded,
+          route(NotificationRoute.rejectAction, session: nil) == .sessionEnded
+    else { return "routing" }
+
+    guard let ready = gateway?.ready, let url = URL(string: ready.url) else { return "gateway" }
+    let client = PendingApprovalClient(serverURL: url, operatorToken: ready.operatorToken)
+    let blocked = workspace.appendingPathComponent("notification-blocked.txt")
+    func submit(_ id: String, _ operation: String, _ parameters: [String: String]) async -> Bool {
+      let action: [String: Any] = [
+        "id": id, "agentId": "agent", "sessionId": "native-self-test",
+        "category": "filesystem", "operation": operation, "parameters": parameters,
+        "resourceScope": parameters["path"] ?? "",
+        "timestamp": ISO8601DateFormatter().string(from: Date()),
+        "requestedPermissions": ["filesystem:\(operation)"], "expectedResultFormat": "json",
+      ]
+      guard let body = try? JSONSerialization.data(withJSONObject: action) else { return false }
+      return await client.send("requests", body: body) != nil
+    }
+    let read = workspace.appendingPathComponent("native-self-test.txt").path
+    guard await submit("native-notify-read", "read", ["path": read]),
+          await submit("native-notify-write", "write", ["path": blocked.path, "content": "no"]),
+          let notices = await client.pending(),
+          notices.first(where: { $0.id == "native-notify-read" })?.quickApprove == true,
+          notices.first(where: { $0.id == "native-notify-write" })?.quickApprove == false
+    else { return "pending" }
+    guard await !client.approve("native-notify-write"),
+          await client.state("native-notify-write") == "PENDING_APPROVAL"
+    else { return "consequential-approval" }
+    guard await client.reject("native-notify-write"),
+          await client.state("native-notify-write") == "DENIED",
+          !FileManager.default.fileExists(atPath: blocked.path)
+    else { return "reject" }
+    guard await client.approve("native-notify-read") else { return "approve" }
+    for _ in 0..<50 where await client.state("native-notify-read") != "COMPLETED" {
+      try? await Task.sleep(for: .milliseconds(100))
+    }
+    guard await client.state("native-notify-read") == "COMPLETED",
+          await !client.approve("native-notify-read"),
+          await !client.reject("native-notify-read")
+    else { return "completion-or-replay" }
+    return nil
   }
 
   private func completeWorkspaceReturnSelfTest(_ result: String) {
@@ -1834,7 +2045,7 @@ extension LauncherApplication: UNUserNotificationCenterDelegate {
     let info = response.notification.request.content.userInfo
     let requestID = info[PendingApprovalNotifier.requestIdKey] as? String
     let session = info[PendingApprovalNotifier.sessionKey] as? String
-    guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
-    await MainActor.run { self.openFromNotification(requestID: requestID, session: session) }
+    await handleNotification(
+      action: response.actionIdentifier, requestID: requestID, session: session)
   }
 }

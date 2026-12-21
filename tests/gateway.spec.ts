@@ -258,6 +258,36 @@ test('notification link opens and focuses the exact pending request', async ({ p
   expect((await api('/requests/notify-second')).body.state).toBe('PENDING_APPROVAL');
   expect(existsSync(path.join(workspace, 'other.txt'))).toBe(false);
 });
+test('notification decisions update the dashboard and leave consequential requests for review', async ({
+  page,
+}) => {
+  policy.rules = [];
+  await apply();
+  await submit(action('notify-read', 'read'));
+  await submit(action('notify-write'));
+  await submit(action('notify-reject', 'write', 'rejected.txt'));
+  await connect(page);
+  const card = (id: string) => page.locator(`[data-request-id="${id}"]`);
+  const decide = async (id: string) =>
+    api(`/notifications/${id}/approve`, {
+      token: (await api('/requests/' + id)).body.approvalToken,
+    });
+  expect((await decide('notify-read')).status).toBe(200);
+  await expect(card('notify-read').locator('.request-title-line')).toContainText('COMPLETED');
+  expect((await decide('notify-write')).status).toBe(403);
+  expect((await api('/requests/notify-reject/deny', {})).status).toBe(200);
+  await expect(card('notify-reject').locator('.request-title-line')).toContainText('DENIED');
+  await expect(card('notify-reject').getByRole('button', { name: 'Approve' })).toHaveCount(0);
+  // Review opens the full detail view; the same one-time token still works there.
+  await page.evaluate(() => (window.location.hash = '#request-notify-write'));
+  await expect(card('notify-write')).toBeFocused();
+  await card('notify-write').getByRole('button', { name: 'Approve', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('approved content');
+  expect(readFileSync(path.join(workspace, 'target.txt'), 'utf8')).toBe('before');
+  await page.getByRole('button', { name: 'Confirm approval', exact: true }).click();
+  await state('notify-write', 'COMPLETED');
+  expect(existsSync(path.join(workspace, 'rejected.txt'))).toBe(false);
+});
 test('AG-07 browser rejection', async ({ page }) => {
   await submit(action('reject'));
   await connect(page);

@@ -20,7 +20,11 @@ Changing the draft hides its old preview. If another client saves a policy, relo
 
 While a workspace gateway runs, the app posts a macOS notification for each request that waits for approval. It shows the agent, the workspace folder name and a short summary, such as "Write file notes.txt", "Run command git" or "HTTP POST to api.example.com". It never shows file contents, command arguments, HTTP bodies, query strings or approval tokens. macOS asks for permission the first time; change it later in System Settings > Notifications. The tutorial does not post notifications.
 
-Click a notification to bring the app forward and open that request with its full parameters. Opening it does not approve or reject anything; use Approve or Reject and confirm as usual. The app withdraws a notification when its request is no longer pending or the gateway stops. A notification from an ended gateway session opens the app but not the request.
+Click a notification to bring the app forward and open that request with its full parameters. Opening it does not approve or reject anything; use Approve or Reject and confirm as usual.
+
+Every notification has a Reject button. Approve appears only when the notification already identifies the whole action: a free read of one plainly named, non-hidden file directly in the workspace folder. Writes, commands, HTTP requests, subagents, costs, files in subfolders and hidden files show Review instead, which opens the full details. The gateway enforces this limit and makes the same one-time token, policy and budget checks as the dashboard. Approve and Reject need an unlocked Mac. If the gateway does not confirm a decision, the app does not retry it; it posts a notice that asks you to check the request.
+
+The app withdraws a notification when its request is no longer pending or the gateway stops. A notification from an ended gateway session opens the app but not the request.
 
 ## Connect Codex
 
