@@ -1,6 +1,7 @@
 // Author: Ethan. Private, invocation-scoped Codex CLI launch support.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -196,58 +197,62 @@ function processTree(root: number, rows: ProcessRow[]) {
   walk(root);
   return result;
 }
-export function captureManagedProcessTree(rootPid: number) {
-  const rows = processRows();
-  const root = rows.find((row) => row.pid === rootPid);
-  return root ? [root, ...processTree(rootPid, rows)] : [];
-}
+/** The launcher and every marker reader share these limits, so a marker that was written can be read. */
+export const MAX_MARKER_BYTES = 65_536;
+export const MAX_MARKER_PROCESSES = 256;
+// A command line has no useful size limit, so the marker keeps a digest of a long one.
+const commandIdentity = (command: string) =>
+  command.length > 128 ? `sha256:${createHash('sha256').update(command).digest('hex')}` : command;
 const sameProcess = (expected: ProcessRow, actual: ProcessRow) =>
   expected.pid === actual.pid &&
   expected.group === actual.group &&
   expected.startedAt === actual.startedAt &&
-  expected.command === actual.command;
+  commandIdentity(expected.command) === commandIdentity(actual.command);
+const byPid = (rows: ProcessRow[]) => new Map(rows.map((row) => [row.pid, row]));
+const running = (expected: ProcessRow, current: Map<number, ProcessRow>) => {
+  const actual = current.get(expected.pid);
+  return !!actual && sameProcess(expected, actual) && !actual.state.startsWith('Z');
+};
+/**
+ * Keep the recorded processes that still run and add the current tree. A process that left the tree but still
+ * runs stays recorded. A finished process, or a PID that a different process now uses, is dropped.
+ */
+export function observeManagedProcesses(rootPid: number, known: ProcessRow[]): ProcessRow[] {
+  const rows = processRows();
+  const current = byPid(rows);
+  const observed = byPid(known.filter((row) => running(row, current)));
+  const root = current.get(rootPid);
+  for (const row of root ? [root, ...processTree(rootPid, rows)] : [])
+    observed.set(row.pid, { ...row, command: commandIdentity(row.command) });
+  return [...observed.values()];
+}
 export async function terminateProcessIdentities(identities: ProcessRow[]) {
-  const targets = new Map(identities.map((row) => [row.pid, row]));
-  const send = (signal: NodeJS.Signals, rows: ProcessRow[]) => {
-    for (const expected of rows) {
-      const actual = processRows().find((candidate) => candidate.pid === expected.pid);
-      // Verify the recorded process instance before signalling its PID.
-      if (!actual || !sameProcess(expected, actual) || actual.state.startsWith('Z')) continue;
+  const targets = [...byPid(identities).values()];
+  // One process list verifies every recorded process immediately before it is signalled.
+  const stillRunning = () => {
+    const current = byPid(processRows());
+    return targets.filter((row) => running(row, current));
+  };
+  const send = (signal: NodeJS.Signals) => {
+    for (const { pid } of stillRunning()) {
       try {
-        process.kill(expected.pid, signal);
+        process.kill(pid, signal);
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'ESRCH')
           throw new Error('Could not stop the managed Codex CLI session.');
       }
     }
   };
-  send('SIGTERM', [...targets.values()]);
+  send('SIGTERM');
   const terminateBy = Date.now() + 1200;
   while (Date.now() < terminateBy) {
-    const rows = processRows();
-    const survivors = [...targets.values()].filter((expected) => {
-      const actual = rows.find((row) => row.pid === expected.pid);
-      return actual && sameProcess(expected, actual) && !actual.state.startsWith('Z');
-    });
-    if (!survivors.length) return;
+    if (!stillRunning().length) return;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
-  const rows = processRows();
-  const survivors = [...targets.values()].filter((expected) => {
-    const actual = rows.find((row) => row.pid === expected.pid);
-    return actual && sameProcess(expected, actual) && !actual.state.startsWith('Z');
-  });
-  send('SIGKILL', survivors);
+  send('SIGKILL');
   const killBy = Date.now() + 500;
   while (Date.now() < killBy) {
-    const current = processRows();
-    if (
-      !survivors.some((expected) => {
-        const actual = current.find((row) => row.pid === expected.pid);
-        return actual && sameProcess(expected, actual) && !actual.state.startsWith('Z');
-      })
-    )
-      return;
+    if (!stillRunning().length) return;
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
   throw new Error('The managed Codex process tree did not stop after forced termination.');
@@ -270,7 +275,7 @@ async function terminateManagedProcess(
 }
 function parseProcessIdentities(value: unknown): ProcessRow[] {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || value.length > 128)
+  if (!Array.isArray(value) || value.length > MAX_MARKER_PROCESSES)
     throw new Error('A previous Codex process snapshot is invalid.');
   return value.map((entry) => {
     if (
@@ -287,7 +292,7 @@ function parseProcessIdentities(value: unknown): ProcessRow[] {
       typeof entry.startedAt !== 'string' ||
       entry.startedAt.length > 64 ||
       typeof entry.command !== 'string' ||
-      entry.command.length > 4096
+      entry.command.length > MAX_MARKER_BYTES
     )
       throw new Error('A previous Codex process snapshot is invalid.');
     return entry as ProcessRow;
@@ -316,7 +321,8 @@ function managedSession(
           !stat.isFile() ||
           stat.isSymbolicLink() ||
           stat.nlink !== 1 ||
-          stat.uid !== process.getuid!()
+          stat.uid !== process.getuid!() ||
+          stat.size > MAX_MARKER_BYTES
         )
           throw new Error('The Codex connection process marker is unsafe.');
         const pidRecord = JSON.parse(fs.readFileSync(pidPath, 'utf8')) as {
@@ -341,7 +347,7 @@ function managedSession(
     },
   };
 }
-function verifyPrivateSessionFile(file: string) {
+function verifyPrivateSessionFile(file: string, maxBytes = 16_384) {
   const s = fs.lstatSync(file);
   if (
     !s.isFile() ||
@@ -349,7 +355,7 @@ function verifyPrivateSessionFile(file: string) {
     s.nlink !== 1 ||
     s.uid !== process.getuid!() ||
     (s.mode & 0o077) !== 0 ||
-    s.size > 16384
+    s.size > maxBytes
   )
     throw new Error('A previous Codex connection artifact is unsafe.');
   return s;
@@ -367,7 +373,7 @@ export async function cleanupOrphanedCodexSessions(dataDir: string) {
     const pidPath = path.join(dataDir, `codex-${id}.pid`);
     const pidStat = fs.lstatSync(pidPath, { throwIfNoEntry: false });
     if (pidStat) {
-      verifyPrivateSessionFile(pidPath);
+      verifyPrivateSessionFile(pidPath, MAX_MARKER_BYTES);
       const marker = JSON.parse(fs.readFileSync(pidPath, 'utf8')) as {
         pid?: number;
         connectionId?: string;
@@ -422,7 +428,7 @@ export async function startCodexSession(
     try {
       const markerStat = fs.lstatSync(pidPath, { throwIfNoEntry: false });
       if (markerStat) {
-        verifyPrivateSessionFile(pidPath);
+        verifyPrivateSessionFile(pidPath, MAX_MARKER_BYTES);
         const marker = JSON.parse(fs.readFileSync(pidPath, 'utf8')) as {
           pid?: number;
           connectionId?: string;
