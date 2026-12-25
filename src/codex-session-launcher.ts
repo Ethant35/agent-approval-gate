@@ -3,10 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { captureManagedProcessTree, terminateProcessIdentities } from './codex-session.js';
+import {
+  MAX_MARKER_BYTES,
+  MAX_MARKER_PROCESSES,
+  observeManagedProcesses,
+  terminateProcessIdentities,
+} from './codex-session.js';
 import type { LaunchConfig } from './codex-session.js';
 
-type ProcessIdentity = ReturnType<typeof captureManagedProcessTree>[number];
+type ProcessIdentity = ReturnType<typeof observeManagedProcesses>[number];
 
 function privateFile(file: string) {
   const s = fs.lstatSync(file);
@@ -20,10 +25,14 @@ function privateFile(file: string) {
     throw new Error('Private launch file rejected.');
 }
 
-function writePidMarker(file: string, value: unknown) {
+function writePidMarker(
+  file: string,
+  value: { pid: number; connectionId: string; processes: ProcessIdentity[] },
+) {
   const temporary = `${file}.${process.pid}.tmp`;
   const bytes = JSON.stringify(value) + '\n';
-  if (Buffer.byteLength(bytes) > 16_384) throw new Error('Managed process marker is too large.');
+  if (value.processes.length > MAX_MARKER_PROCESSES || Buffer.byteLength(bytes) > MAX_MARKER_BYTES)
+    throw new Error('Managed process marker is too large.');
   const fd = fs.openSync(temporary, 'wx', 0o600);
   try {
     fs.writeFileSync(fd, bytes);
@@ -108,7 +117,7 @@ async function main() {
   let child: ReturnType<typeof spawn> | undefined;
   let descendantsStopped = true;
   let monitor: ReturnType<typeof setInterval> | undefined;
-  const observed = new Map<number, ProcessIdentity>();
+  let observed: ProcessIdentity[] = [];
   let signal: NodeJS.Signals | undefined;
   let closing: Promise<void> | undefined;
   const forward = (value: NodeJS.Signals) => {
@@ -148,12 +157,8 @@ async function main() {
     privateFile(config.pidPath);
     const recordProcessTree = () => {
       try {
-        for (const row of captureManagedProcessTree(child!.pid!)) observed.set(row.pid, row);
-        writePidMarker(config.pidPath, {
-          pid: process.pid,
-          connectionId,
-          processes: [...observed.values()],
-        });
+        observed = observeManagedProcesses(child!.pid!, observed);
+        writePidMarker(config.pidPath, { pid: process.pid, connectionId, processes: observed });
       } catch {
         // Keep the last complete private snapshot; shutdown still checks the live tree.
       }
@@ -167,7 +172,7 @@ async function main() {
     });
     clearInterval(monitor);
     recordProcessTree();
-    await terminateProcessIdentities([...observed.values()]);
+    await terminateProcessIdentities(observed);
     descendantsStopped = true;
     closing = fetch(config.url + '/v1/desktop/connection/ended', {
       method: 'POST',
@@ -189,10 +194,8 @@ async function main() {
     clearInterval(monitor);
     if (!descendantsStopped) {
       try {
-        if (child?.pid) {
-          for (const row of captureManagedProcessTree(child.pid)) observed.set(row.pid, row);
-        }
-        await terminateProcessIdentities([...observed.values()]);
+        if (child?.pid) observed = observeManagedProcesses(child.pid, observed);
+        await terminateProcessIdentities(observed);
         descendantsStopped = true;
       } catch {
         /* Keep the private marker so the operator can recover on disconnect or restart. */
