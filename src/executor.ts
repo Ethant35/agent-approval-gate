@@ -162,7 +162,9 @@ async function request(a: Action, p: Policy, signal: AbortSignal): Promise<unkno
           'content-type': 'text/plain',
           'content-length': Buffer.byteLength(a.parameters.body || ''),
         },
-        lookup: (_host, _opts, cb) => cb(null, selected.address, selected.family),
+        // Pin the checked address. Node asks for a list when it can try several address families.
+        lookup: (_host, options, cb) =>
+          options.all ? cb(null, [selected]) : cb(null, selected.address, selected.family),
       },
       (res) => {
         let bytes = 0;
