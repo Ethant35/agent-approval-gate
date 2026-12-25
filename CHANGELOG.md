@@ -1,5 +1,6 @@
 # Unreleased
 
+- Fix approved HTTP actions to host names. They failed with `ERR_INVALID_IP_ADDRESS`; only IP-address URLs worked. The request still connects only to the address that was checked.
 - Post macOS notifications for requests that wait for approval: agent, workspace folder and a sanitized summary only. Clicking one opens that request in the dashboard. Notifications are withdrawn when the request leaves the pending state or the gateway stops. New human-only API: `GET /v1/notifications/pending`.
 - Dashboard `#request-<id>` links open, reveal and focus that request.
 
